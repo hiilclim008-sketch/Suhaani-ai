@@ -1,0 +1,3461 @@
+name: Build Suhani APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create all project files
+        run: |
+          mkdir -p app/src/main/java/com/suhani/assistant
+          mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/mipmap-anydpi-v26
+          mkdir -p app/src/main/res/values
+          mkdir -p app/src/main/res/xml
+
+          cat > ".gitignore" <<'SUHANI_EOF'
+          *.iml
+          .gradle/
+          build/
+          local.properties
+          .idea/
+          captures/
+          *.apk
+          SUHANI_EOF
+
+          cat > "build.gradle" <<'SUHANI_EOF'
+          plugins {
+              id 'com.android.application' version '8.2.0' apply false
+              id 'org.jetbrains.kotlin.android' version '1.9.20' apply false
+          }
+          SUHANI_EOF
+
+          cat > "gradle.properties" <<'SUHANI_EOF'
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          android.nonTransitiveRClass=true
+          kotlin.code.style=official
+          SUHANI_EOF
+
+          cat > "settings.gradle" <<'SUHANI_EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "Suhani"
+          include ':app'
+          SUHANI_EOF
+
+          cat > "app/build.gradle" <<'SUHANI_EOF'
+          plugins {
+              id 'com.android.application'
+              id 'org.jetbrains.kotlin.android'
+          }
+
+          android {
+              namespace 'com.suhani.assistant'
+              compileSdk 34
+
+              defaultConfig {
+                  applicationId "com.suhani.assistant"
+                  minSdk 26
+                  targetSdk 34
+                  versionCode 2
+                  versionName "2.0"
+              }
+
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = '17'
+              }
+          }
+          SUHANI_EOF
+
+          cat > "app/src/main/AndroidManifest.xml" <<'SUHANI_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+              <uses-permission android:name="android.permission.WAKE_LOCK" />
+              <uses-permission android:name="android.permission.VIBRATE" />
+              <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+              <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+              <uses-permission android:name="android.permission.READ_CONTACTS" />
+              <uses-permission android:name="android.permission.CALL_PHONE" />
+              <uses-permission android:name="android.permission.SEND_SMS" />
+              <uses-permission android:name="android.permission.READ_SMS" />
+              <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+              <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+              <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+              <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+              <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+              <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+
+              <queries>
+                  <intent>
+                      <action android:name="android.intent.action.MAIN" />
+                      <category android:name="android.intent.category.LAUNCHER" />
+                  </intent>
+                  <intent>
+                      <action android:name="android.speech.RecognitionService" />
+                  </intent>
+                  <intent>
+                      <action android:name="android.intent.action.TTS_SERVICE" />
+                  </intent>
+              </queries>
+
+              <application
+                  android:allowBackup="false"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher_round"
+                  android:label="@string/app_name"
+                  android:theme="@style/AppTheme"
+                  android:usesCleartextTraffic="true">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:windowSoftInputMode="adjustResize">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+
+                  <activity
+                      android:name=".WakeActivity"
+                      android:excludeFromRecents="true"
+                      android:exported="false"
+                      android:launchMode="singleInstance"
+                      android:noHistory="true"
+                      android:showOnLockScreen="true"
+                      android:theme="@style/WakeTheme"
+                      android:turnScreenOn="true" />
+
+                  <service
+                      android:name=".SuhaniService"
+                      android:exported="false"
+                      android:foregroundServiceType="microphone" />
+
+                  <service
+                      android:name=".SuhaniAccessibilityService"
+                      android:exported="false"
+                      android:label="@string/app_name"
+                      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+                      <intent-filter>
+                          <action android:name="android.accessibilityservice.AccessibilityService" />
+                      </intent-filter>
+                      <meta-data
+                          android:name="android.accessibilityservice"
+                          android:resource="@xml/accessibility_config" />
+                  </service>
+
+                  <service
+                      android:name=".NotificationAgent"
+                      android:exported="false"
+                      android:label="@string/app_name"
+                      android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+                      <intent-filter>
+                          <action android:name="android.service.notification.NotificationListenerService" />
+                      </intent-filter>
+                  </service>
+
+                  <receiver
+                      android:name=".BootReceiver"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.BOOT_COMPLETED" />
+                          <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                      </intent-filter>
+                  </receiver>
+              </application>
+          </manifest>
+          SUHANI_EOF
+
+          cat > "app/src/main/res/drawable/ic_fg.xml" <<'SUHANI_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path android:fillColor="#7C4DFF" android:pathData="M54,54m-28,0a28,28 0,1 1,56 0a28,28 0,1 1,-56 0" />
+              <path android:fillColor="#00E5FF" android:pathData="M54,54m-18,0a18,18 0,1 1,36 0a18,18 0,1 1,-36 0" />
+              <path android:fillColor="#05050A" android:pathData="M54,54m-11,0a11,11 0,1 1,22 0a11,11 0,1 1,-22 0" />
+              <path android:fillColor="#FFFFFF" android:pathData="M54,54m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+          </vector>
+          SUHANI_EOF
+
+          cat > "app/src/main/res/drawable/ic_notif.xml" <<'SUHANI_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path android:fillColor="#FFFFFF" android:pathData="M12,12m-8,0a8,8 0,1 1,16 0a8,8 0,1 1,-16 0" />
+          </vector>
+          SUHANI_EOF
+
+          cat > "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" <<'SUHANI_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_bg" />
+              <foreground android:drawable="@drawable/ic_fg" />
+          </adaptive-icon>
+          SUHANI_EOF
+
+          cat > "app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml" <<'SUHANI_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_bg" />
+              <foreground android:drawable="@drawable/ic_fg" />
+          </adaptive-icon>
+          SUHANI_EOF
+
+          cat > "app/src/main/res/values/colors.xml" <<'SUHANI_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_bg">#05050A</color>
+              <color name="bg">#05050A</color>
+          </resources>
+          SUHANI_EOF
+
+          cat > "app/src/main/res/values/strings.xml" <<'SUHANI_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">Suhani</string>
+              <string name="accessibility_description">Suhani आपके बोलने पर स्क्रीन पर गोल वेव ऑर्ब दिखाती है और टैप, स्क्रॉल, टाइप, नेविगेट व मल्टी-स्टेप फ़ोन कंट्रोल करती है।</string>
+          </resources>
+          SUHANI_EOF
+
+          cat > "app/src/main/res/values/themes.xml" <<'SUHANI_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+                  <item name="android:windowBackground">@color/bg</item>
+                  <item name="android:statusBarColor">@color/bg</item>
+                  <item name="android:navigationBarColor">@color/bg</item>
+                  <item name="android:colorAccent">#7C4DFF</item>
+              </style>
+              <style name="WakeTheme" parent="android:Theme.Translucent.NoTitleBar">
+                  <item name="android:windowBackground">@android:color/transparent</item>
+                  <item name="android:windowIsTranslucent">true</item>
+                  <item name="android:windowAnimationStyle">@null</item>
+              </style>
+          </resources>
+          SUHANI_EOF
+
+          cat > "app/src/main/res/xml/accessibility_config.xml" <<'SUHANI_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+              android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+              android:accessibilityFeedbackType="feedbackGeneric"
+              android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows|flagReportViewIds|flagIncludeNotImportantViews"
+              android:canPerformGestures="true"
+              android:canRetrieveWindowContent="true"
+              android:description="@string/accessibility_description"
+              android:notificationTimeout="120" />
+          SUHANI_EOF
+
+          cat > "app/src/main/java/com/suhani/assistant/LogStore.kt" <<'SUHANI_EOF'
+          package com.suhani.assistant
+
+          import android.util.Log
+          import java.text.SimpleDateFormat
+          import java.util.Date
+          import java.util.Locale
+
+          object LogStore {
+              private const val MAX = 220
+              private val lines = ArrayDeque<String>()
+              private val fmt = SimpleDateFormat("HH:mm:ss", Locale.ENGLISH)
+
+              @Synchronized
+              fun log(tag: String, msg: String) {
+                  val line = "${fmt.format(Date())} [$tag] $msg"
+                  Log.d("Suhani-$tag", msg)
+                  if (lines.size >= MAX) lines.removeFirst()
+                  lines.addLast(line)
+              }
+
+              @Synchronized
+              fun dump(): String = lines.toList().asReversed().joinToString("\n")
+
+              @Synchronized
+              fun clear() {
+                  lines.clear()
+              }
+          }
+          SUHANI_EOF
+
+          cat > "app/src/main/java/com/suhani/assistant/Prefs.kt" <<'SUHANI_EOF'
+          package com.suhani.assistant
+
+          import android.content.Context
+
+          object Prefs {
+              private fun sp(c: Context) = c.getSharedPreferences("suhani_v2", Context.MODE_PRIVATE)
+
+              fun autoRun(c: Context): Boolean = sp(c).getBoolean("auto_run", false)
+              fun setAutoRun(c: Context, v: Boolean) = sp(c).edit().putBoolean("auto_run", v).apply()
+
+              fun wakeWords(c: Context): String =
+                  sp(c).getString("wake_words", "हे सुहानी,सुहानी,हे माया,माया,hey suhani,hey maya") ?: "हे सुहानी,सुहानी"
+
+              fun orbPosition(c: Context): String = sp(c).getString("orb_pos", "center") ?: "center"
+              fun orbSizeDp(c: Context): Int = sp(c).getInt("orb_size", 84).coerceIn(58, 128)
+              fun continuousLoop(c: Context): Boolean = sp(c).getBoolean("cont_loop", true)
+              fun confirmActions(c: Context): Boolean = sp(c).getBoolean("confirm_act", true)
+              fun suppressBeep(c: Context): Boolean = sp(c).getBoolean("suppress_beep", false)
+
+              fun blacklist(c: Context): String = sp(c).getString(
+                  "blacklist",
+                  "com.phonepe.app,com.google.android.apps.nbu.paisa.user,net.one97.paytm,in.org.npci.upiapp,com.sbi.lotusintouch,com.csam.icici.bank.imobile"
+              ) ?: ""
+
+              fun isBlacklisted(c: Context, pkg: String?): Boolean {
+                  if (pkg.isNullOrBlank()) return false
+                  val low = pkg.lowercase()
+                  return blacklist(c).split(",", "\n").map { it.trim().lowercase() }
+                      .any { it.isNotEmpty() && low.contains(it) }
+              }
+
+              fun nicknames(c: Context): String = sp(c).getString("nicknames", "") ?: ""
+
+              fun resolveNickname(c: Context, spoken: String): String? {
+                  val target = CommandParser.normalize(spoken)
+                  for (row in nicknames(c).split("\n", ",")) {
+                      val idx = row.indexOf('=')
+                      if (idx <= 0) continue
+                      val k = CommandParser.normalize(row.substring(0, idx))
+                      val v = row.substring(idx + 1).trim()
+                      if (k.isNotEmpty() && v.isNotEmpty() && target == k) return v
+                  }
+                  return null
+              }
+
+              fun routinesRaw(c: Context): String = sp(c).getString(
+                  "routines",
+                  "स्टडी मोड=dnd on;brightness 30;timer 45\nनाइट मोड=dnd on;brightness 10;mute\nसुबह का मोड=dnd off;brightness 70;battery"
+              ) ?: ""
+
+              fun getRoutines(c: Context): Map<String, List<String>> {
+                  val out = linkedMapOf<String, List<String>>()
+                  for (row in routinesRaw(c).split("\n")) {
+                      val idx = row.indexOf('=')
+                      if (idx <= 0) continue
+                      val name = CommandParser.normalize(row.substring(0, idx))
+                      val steps = row.substring(idx + 1).split(";").map { it.trim() }.filter { it.isNotEmpty() }
+                      if (name.isNotEmpty() && steps.isNotEmpty()) out[name] = steps
+                  }
+                  return out
+              }
+
+              fun saveControls(
+                  c: Context,
+                  wake: String,
+                  orbPos: String,
+                  orbSize: Int,
+                  contLoop: Boolean,
+                  confirmAct: Boolean,
+                  supBeep: Boolean,
+                  black: String,
+                  nicks: String,
+                  routines: String
+              ) {
+                  sp(c).edit()
+                      .putString("wake_words", wake.trim())
+                      .putString("orb_pos", orbPos)
+                      .putInt("orb_size", orbSize.coerceIn(58, 128))
+                      .putBoolean("cont_loop", contLoop)
+                      .putBoolean("confirm_act", confirmAct)
+                      .putBoolean("suppress_beep", supBeep)
+                      .putString("blacklist", black.trim())
+                      .putString("nicknames", nicks.trim())
+                      .putString("routines", routines.trim())
+                      .apply()
+              }
+
+              // ---- 3-Layer AI Brain Slots ----
+              fun brainBase(c: Context, slot: Int): String = when (slot) {
+                  1 -> sp(c).getString("b1_base", "https://generativelanguage.googleapis.com/v1beta/openai") ?: ""
+                  2 -> sp(c).getString("b2_base", "https://api.groq.com/openai/v1") ?: ""
+                  else -> sp(c).getString("b3_base", "https://openrouter.ai/api/v1") ?: ""
+              }
+
+              fun brainKey(c: Context, slot: Int): String = sp(c).getString("b${slot}_key", "") ?: ""
+
+              fun brainModel(c: Context, slot: Int): String = when (slot) {
+                  1 -> sp(c).getString("b1_model", "gemini-2.5-flash") ?: ""
+                  2 -> sp(c).getString("b2_model", "llama-3.3-70b-versatile") ?: ""
+                  else -> sp(c).getString("b3_model", "meta-llama/llama-3.3-70b-instruct:free") ?: ""
+              }
+
+              fun saveBrainSlot(c: Context, slot: Int, base: String, key: String, model: String) {
+                  sp(c).edit()
+                      .putString("b${slot}_base", base.trim().trimEnd('/'))
+                      .putString("b${slot}_key", key.trim())
+                      .putString("b${slot}_model", model.trim())
+                      .apply()
+              }
+
+              // ---- Separate Cute Open-Source TTS API Slot ----
+              fun ttsUrl(c: Context): String = sp(c).getString("tts_url", "") ?: ""
+              fun ttsKey(c: Context): String = sp(c).getString("tts_key", "") ?: ""
+              fun ttsVoice(c: Context): String = sp(c).getString("tts_voice", "default") ?: "default"
+              fun ttsMode(c: Context): String = sp(c).getString("tts_mode", "auto") ?: "auto"
+              fun ttsBackupUrl(c: Context): String = sp(c).getString("tts_backup_url", "") ?: ""
+              fun ttsSpeed(c: Context): Float = sp(c).getFloat("tts_speed", 1.0f).coerceIn(0.6f, 1.6f)
+              fun ttsPitch(c: Context): Float = sp(c).getFloat("tts_pitch", 1.08f).coerceIn(0.6f, 1.6f)
+              fun fallbackPitch(c: Context): Float = sp(c).getFloat("fb_pitch", 1.18f).coerceIn(0.6f, 1.7f)
+              fun fallbackRate(c: Context): Float = sp(c).getFloat("fb_rate", 1.02f).coerceIn(0.6f, 1.6f)
+
+              fun saveTts(
+                  c: Context,
+                  url: String,
+                  key: String,
+                  voice: String,
+                  mode: String,
+                  backupUrl: String,
+                  speed: Float,
+                  pitch: Float,
+                  fbPitch: Float,
+                  fbRate: Float
+              ) {
+                  sp(c).edit()
+                      .putString("tts_url", url.trim().trimEnd('/'))
+                      .putString("tts_key", key.trim())
+                      .putString("tts_voice", voice.trim().ifBlank { "default" })
+                      .putString("tts_mode", mode)
+                      .putString("tts_backup_url", backupUrl.trim().trimEnd('/'))
+                      .putFloat("tts_speed", speed.coerceIn(0.6f, 1.6f))
+                      .putFloat("tts_pitch", pitch.coerceIn(0.6f, 1.6f))
+                      .putFloat("fb_pitch", fbPitch.coerceIn(0.6f, 1.7f))
+                      .putFloat("fb_rate", fbRate.coerceIn(0.6f, 1.6f))
+                      .apply()
+              }
+
+              // ---- Notes ----
+              fun getNotes(c: Context): List<String> =
+                  (sp(c).getString("notes", "") ?: "").split("\n").map { it.trim() }.filter { it.isNotEmpty() }
+
+              fun addNote(c: Context, note: String) {
+                  val cur = getNotes(c).toMutableList()
+                  cur.add(0, note.trim())
+                  sp(c).edit().putString("notes", cur.take(40).joinToString("\n")).apply()
+              }
+
+              fun clearNotes(c: Context) = sp(c).edit().remove("notes").apply()
+          }
+          SUHANI_EOF
+
+          cat > "app/src/main/java/com/suhani/assistant/BossLines.kt" <<'SUHANI_EOF'
+          package com.suhani.assistant
+
+          import kotlin.random.Random
+
+          object BossLines {
+              private val wakes = listOf(
+                  "जी बॉस?",
+                  "हाँ बॉस, बोलिए!",
+                  "सुहानी हाज़िर है बॉस, क्या काम है?",
+                  "बोलिए बॉस, सुन रही हूँ।"
+              )
+              private val acks = listOf(
+                  "ओके बॉस, अभी करती हूँ।",
+                  "जी बॉस, एक सेकंड।",
+                  "समझ गई बॉस, कर रही हूँ।"
+              )
+              private val dones = listOf(
+                  "हो गया बॉस, नेक्स्ट कमांड बोलिए।",
+                  "काम पूरा हो गया बॉस, आगे बताइए।",
+                  "डन बॉस, और कुछ करना है?"
+              )
+              private val sleeps = listOf(
+                  "ठीक है बॉस, ज़रूरत हो तो बुला लेना।",
+                  "ओके बॉस, मैं आराम कर रही हूँ।"
+              )
+              private val locked = listOf(
+                  "बॉस फ़ोन लॉक है, एक बार अनलॉक कर दो, बाकी मैं कर दूँगी।"
+              )
+              private val errors = listOf(
+                  "बॉस एरर आ गया।",
+                  "सॉरी बॉस, थोड़ी दिक्कत आ गई।"
+              )
+
+              fun wake() = wakes[Random.nextInt(wakes.size)]
+              fun ack() = acks[Random.nextInt(acks.size)]
+              fun done() = dones[Random.nextInt(dones.size)]
+              fun sleep() = sleeps[Random.nextInt(sleeps.size)]
+              fun locked() = locked[0]
+              fun error(reason: String? = null): String {
+                  val base = errors[Random.nextInt(errors.size)]
+                  return if (reason.isNullOrBlank()) base else "$base $reason"
+              }
+
+              fun allCacheable(): List<String> = wakes + acks + dones + sleeps + locked + errors + listOf(
+                  "बॉस कैंसल कर दिया।",
+                  "बॉस इंटरनेट बंद है, ऑनलाइन काम अभी नहीं हो पा रहा।",
+                  "बॉस मुझे समझ नहीं आया, फिर से बोलिए।"
+              )
+          }
+          SUHANI_EOF
+
+          cat > "app/src/main/java/com/suhani/assistant/FuzzyMatcher.kt" <<'SUHANI_EOF'
+          package com.suhani.assistant
+
+          import kotlin.math.max
+          import kotlin.math.min
+
+          object FuzzyMatcher {
+              private val devMap = mapOf(
+                  'अ' to "a", 'आ' to "aa", 'इ' to "i", 'ई' to "i", 'उ' to "u", 'ऊ' to "u",
+                  'ऋ' to "ri", 'ए' to "e", 'ऐ' to "ai", 'ओ' to "o", 'औ' to "au",
+                  'क' to "k", 'ख' to "kh", 'ग' to "g", 'घ' to "gh", 'ङ' to "n",
+                  'च' to "ch", 'छ' to "chh", 'ज' to "j", 'झ' to "jh", 'ञ' to "n",
+                  'ट' to "t", 'ठ' to "th", 'ड' to "d", 'ढ' to "dh", 'ण' to "n",
+                  'त' to "t", 'थ' to "th", 'द' to "d", 'ध' to "dh", 'न' to "n",
+                  'प' to "p", 'फ' to "f", 'ब' to "b", 'भ' to "bh", 'म' to "m",
+                  'य' to "y", 'र' to "r", 'ल' to "l", 'व' to "v", 'श' to "sh",
+                  'ष' to "sh", 'स' to "s", 'ह' to "h",
+                  'ा' to "a", 'ि' to "i", 'ी' to "i", 'ु' to "u", 'ू' to "u",
+                  'े' to "e", 'ै' to "ai", 'ो' to "o", 'ौ' to "au", 'ं' to "n", 'ँ' to "n", '्' to ""
+              )
+
+              fun toLatin(s: String): String {
+                  val sb = StringBuilder()
+                  for (ch in s.lowercase()) {
+                      val m = devMap[ch]
+                      if (m != null) sb.append(m)
+                      else if (ch in 'a'..'z' || ch in '0'..'9' || ch == ' ') sb.append(ch)
+                  }
+                  return sb.toString().replace(Regex("\\s+"), " ").trim()
+              }
+
+              fun score(queryRaw: String, candidateRaw: String): Double {
+                  val q = queryRaw.lowercase().trim()
+                  val c = candidateRaw.lowercase().trim()
+                  if (q.isEmpty() || c.isEmpty()) return 0.0
+                  if (c == q) return 1.0
+                  if (c.contains(q)) return 0.92
+                  val ql = toLatin(q).replace(" ", "")
+                  val cl = toLatin(c).replace(" ", "")
+                  if (ql.isEmpty() || cl.isEmpty()) return 0.0
+                  if (cl == ql) return 0.98
+                  if (cl.contains(ql) && ql.length >= 3) return 0.88
+                  val dist = levenshtein(ql, cl)
+                  return 1.0 - dist.toDouble() / max(ql.length, cl.length).toDouble()
+              }
+
+              fun <T> bestMatch(query: String, items: List<T>, label: (T) -> String, threshold: Double = 0.62): T? {
+                  var best: T? = null
+                  var bestScore = threshold
+                  for (item in items) {
+                      val sc = score(query, label(item))
+                      if (sc > bestScore) {
+                          bestScore = sc
+                          best = item
+                      }
+                  }
+                  return best
+              }
+
+              private fun levenshtein(a: String, b: String): Int {
+                  val prev = IntArray(b.length + 1) { it }
+                  val cur = IntArray(b.length + 1)
+                  for (i in 1..a.length) {
+                      cur[0] = i
+                      for (j in 1..b.length) {
+                          val cost = if (a[i - 1] == b[j - 1]) 0 else 1
+                          cur[j] = min(min(cur[j - 1] + 1, prev[j] + 1), prev[j - 1] + cost)
+                      }
+                      System.arraycopy(cur, 0, prev, 0, prev.size)
+                  }
+                  return prev[b.length]
+              }
+          }
+          SUHANI_EOF
+
+          cat > "app/src/main/java/com/suhani/assistant/CommandParser.kt" <<'SUHANI_EOF'
+          package com.suhani.assistant
+
+          sealed class Cmd {
+              data class OpenApp(val query: String, val pkg: String? = null) : Cmd()
+              data class Torch(val on: Boolean) : Cmd()
+              data class Volume(val stream: String, val dir: Int, val pct: Int? = null) : Cmd()
+              data class Brightness(val dir: Int, val pct: Int? = null) : Cmd()
+              data class SoundMode(val mode: String) : Cmd()
+              data class AutoRotate(val on: Boolean) : Cmd()
+              data class Media(val action: String) : Cmd()
+              data class Alarm(val hour: Int, val minute: Int, val label: String) : Cmd()
+              data class Timer(val minutes: Int, val label: String) : Cmd()
+              data class Nav(val kind: String) : Cmd()
+              data class Scroll(val up: Boolean) : Cmd()
+              data class Tap(val text: String) : Cmd()
+              data class TypeText(val text: String) : Cmd()
+              data class Call(val target: String) : Cmd()
+              data class YouTube(val query: String) : Cmd()
+              data class Web(val query: String) : Cmd()
+              data class Panel(val kind: String) : Cmd()
+              data class ReadNotifs(val filter: String?) : Cmd()
+              data class ReplyNotif(val text: String) : Cmd()
+              data class SaveNote(val text: String) : Cmd()
+              object ReadNotes : Cmd()
+              object Battery : Cmd()
+              object Network : Cmd()
+              object DateTime : Cmd()
+              object ClipboardRead : Cmd()
+              object Unlock : Cmd()
+              object Sleep : Cmd()
+              object StopService : Cmd()
+              object UnknownMarker : Cmd()
+              data class Unknown(val raw: String) : Cmd()
+          }
+
+          object CommandParser {
+              private class AppAlias(val triggers: List<String>, val label: String, val pkg: String?)
+
+              private val APPS = listOf(
+                  AppAlias(listOf("whatsapp", "whats app", "व्हाट्सएप", "व्हाट्सऐप", "वॉट्सऐप", "वाट्सएप"), "whatsapp", "com.whatsapp"),
+                  AppAlias(listOf("youtube", "you tube", "यूट्यूब", "यू ट्यूब"), "youtube", "com.google.android.youtube"),
+                  AppAlias(listOf("instagram", "इंस्टाग्राम", "इन्स्टाग्राम"), "instagram", "com.instagram.android"),
+                  AppAlias(listOf("telegram", "टेलीग्राम", "टेलिग्राम"), "telegram", "org.telegram.messenger"),
+                  AppAlias(listOf("chrome", "क्रोम"), "chrome", "com.android.chrome"),
+                  AppAlias(listOf("snapchat", "स्नैपचैट"), "snapchat", "com.snapchat.android"),
+                  AppAlias(listOf("facebook", "फेसबुक"), "facebook", "com.facebook.katana"),
+                  AppAlias(listOf("gmail", "जीमेल"), "gmail", "com.google.android.gm"),
+                  AppAlias(listOf("maps", "मैप्स", "मैप", "नक्शा"), "maps", "com.google.android.apps.maps"),
+                  AppAlias(listOf("spotify", "स्पॉटिफाई"), "spotify", "com.spotify.music"),
+                  AppAlias(listOf("play store", "playstore", "प्ले स्टोर", "प्लेस्टोर"), "play store", "com.android.vending"),
+                  AppAlias(listOf("free fire", "फ्री फायर", "फ़्री फ़ायर"), "free fire", "com.dts.freefiremax"),
+                  AppAlias(listOf("camera", "कैमरा"), "camera", null),
+                  AppAlias(listOf("gallery", "गैलरी", "photos", "फोटोज"), "gallery", null),
+                  AppAlias(listOf("calculator", "कैलकुलेटर"), "calculator", null),
+                  AppAlias(listOf("settings", "सेटिंग", "सेटिंग्स"), "settings", "settings"),
+                  AppAlias(listOf("dialer", "डायलर"), "dialer", "dialer")
+              )
+
+              private val MULTI_STEP_HINTS = listOf(
+                  "और", "फिर", "खोलकर", "जाकर", "मैसेज भेजो", "message", "send", "भेजो", "लिखकर",
+                  "पहला वीडियो", "first video", "translat", "अनुवाद", "समरी", "सारांश", "स्क्रीन पढ़",
+                  "क्या लिखा", "read screen", "kholkar"
+              )
+
+              private val FILL = setOf(
+                  "open", "kholo", "khol", "खोलो", "खोल", "खोलिए", "खोलना", "करो", "कर", "kar", "karo",
+                  "do", "दो", "search", "सर्च", "play", "प्ले", "चलाओ", "बजाओ", "पर", "pe", "par", "में", "me",
+                  "mein", "पे", "को", "ko", "का", "की", "के", "please", "प्लीज", "जरा", "तो", "मुझे", "on",
+                  "the", "for", "ढूंढो", "खोजो", "सुनाओ", "app", "ऐप", "एप", "start", "launch", "चालू"
+              )
+
+              private val CALL_FILL = setOf(
+                  "call", "कॉल", "कोल", "करो", "कर", "kar", "karo", "do", "दो", "लगाओ", "लगा",
+                  "lagao", "phone", "फोन", "को", "ko", "to", "please", "प्लीज"
+              )
+
+              fun normalize(s: String): String {
+                  val sb = StringBuilder()
+                  for (ch in s.lowercase()) {
+                      when (ch) {
+                          '\u093c' -> {}
+                          '\u0958' -> sb.append('\u0915')
+                          '\u0959' -> sb.append('\u0916')
+                          '\u095a' -> sb.append('\u0917')
+                          '\u095b' -> sb.append('\u091c')
+                          '\u095c' -> sb.append('\u0921')
+                          '\u095d' -> sb.append('\u0922')
+                          '\u095e' -> sb.append('\u092b')
+                          '\u095f' -> sb.append('\u092f')
+                          '.', ',', '!', '?', ';', ':', '"', '\'', '(', ')', '-', '।', '|' -> sb.append(' ')
+                          else -> sb.append(ch)
+                      }
+                  }
+                  return sb.toString().trim().replace(Regex("\\s+"), " ")
+              }
+
+              private fun extractNumber(t: String): Int? = Regex("(\\d{1,3})").find(t)?.groupValues?.get(1)?.toIntOrNull()
+
+              fun isYes(raw: String): Boolean {
+                  val t = normalize(raw)
+                  return listOf("हाँ", "हां", "yes", "yeah", "ok", "okay", "ओके", "कर दो", "लगा दो", "भेज दो", "बोलो", "thik hai", "ठीक है", "जी")
+                      .any { t == it || t.contains(it) }
+              }
+
+              fun isNo(raw: String): Boolean {
+                  val t = normalize(raw)
+                  return listOf("नहीं", "ना", "no", "cancel", "कैंसल", "रद्द", "मत", "रुको", "stop", "बंद करो")
+                      .any { t == it || t.contains(it) }
+              }
+
+              fun parse(raw: String): Cmd {
+                  val t = normalize(raw)
+                  if (t.isEmpty()) return Cmd.Unknown(raw)
+                  val tok = t.split(" ")
+
+                  fun w(vararg k: String) = k.any { it in tok }
+                  fun s(vararg k: String) = k.any { t.contains(it) }
+
+                  // Multi-step commands go straight to AI Agent
+                  if (MULTI_STEP_HINTS.any { t.contains(it) } && !s("नोट", "note")) {
+                      return Cmd.Unknown(raw)
+                  }
+
+                  if (s("सुनना बंद", "सुहानी बंद", "stop service", "shut down", "exit suhani")) return Cmd.StopService
+                  if (w("बस", "धन्यवाद", "thanks", "bye", "sleep") || s("सो जाओ", "आराम करो", "शुक्रिया")) return Cmd.Sleep
+                  if (s("unlock", "अनलॉक", "अनलाक")) return Cmd.Unlock
+
+                  if (s("torch", "टॉर्च", "टार्च", "टोर्च", "flashlight", "फ्लैशलाइट", "फ्लैश", "flash")) {
+                      return Cmd.Torch(!s("off", "बंद", "बन्द", "बुझा", "band", "bujha"))
+                  }
+
+                  if (s("brightness", "ब्राइटनेस", "रोशनी", "चमक")) {
+                      val pct = extractNumber(t)
+                      val dir = if (s("कम", "घटा", "low", "down", "decrease", "धीमी")) -1 else 1
+                      return Cmd.Brightness(dir, pct)
+                  }
+
+                  if (s("dnd", "डीएनडी", "do not disturb", "डू नॉट डिस्टर्ब")) {
+                      return Cmd.SoundMode(if (s("off", "बंद", "हटा")) "dnd_off" else "dnd_on")
+                  }
+                  if (s("silent", "साइलेंट")) return Cmd.SoundMode("silent")
+                  if (s("vibrate", "वाइब्रेट", "कंपन")) return Cmd.SoundMode("vibrate")
+                  if (s("ring mode", "रिंग मोड", "नॉर्मल मोड", "normal mode", "साइलेंट हटा")) return Cmd.SoundMode("normal")
+
+                  if (s("auto rotate", "ऑटो रोटेट", "रोटेशन")) {
+                      return Cmd.AutoRotate(!s("off", "बंद"))
+                  }
+
+                  if (s("volume", "वॉल्यूम", "वोल्यूम", "आवाज", "आवाज़", "awaaz", "awaz", "mute", "म्यूट")) {
+                      val stream = when {
+                          s("ring", "रिंग") -> "ring"
+                          s("alarm", "अलार्म") -> "alarm"
+                          s("call", "कॉल") -> "call"
+                          else -> "music"
+                      }
+                      if (s("mute", "म्यूट", "बंद", "बन्द")) return Cmd.Volume(stream, 0, null)
+                      val pct = extractNumber(t)
+                      val dir = if (s("कम", "घटा", "down", "kam", "धीमा", "low", "decrease")) -1 else 1
+                      return Cmd.Volume(stream, dir, pct)
+                  }
+
+                  // Media controls
+                  if (s("next song", "अगला गाना", "नेक्स्ट सॉन्ग", "next track")) return Cmd.Media("next")
+                  if (s("previous song", "पिछला गाना", "previous track")) return Cmd.Media("prev")
+                  if (s("pause music", "गाना रोको", "म्यूजिक रोको", "पॉज", "pause song")) return Cmd.Media("pause")
+                  if (s("resume music", "गाना चलाओ", "play music", "म्यूजिक चलाओ")) return Cmd.Media("play")
+
+                  // Battery / Network / Time / Date / Clipboard
+                  if (s("battery", "बैटरी", "चार्ज")) return Cmd.Battery
+                  if (s("network", "इंटरनेट स्टेटस", "wifi status", "नेट स्टेटस")) return Cmd.Network
+                  if (s("time", "टाइम", "समय", "कितने बजे", "kitne baje", "date", "तारीख", "आज कौन")) return Cmd.DateTime
+                  if (s("clipboard", "क्लिपबोर्ड", "कॉपी किया")) return Cmd.ClipboardRead
+
+                  // Notes
+                  if (s("नोट्स पढ़", "नोट पढ़", "read note", "show note")) return Cmd.ReadNotes
+                  if (s("नोट सेव", "नोट लिख", "note save", "save note", "लिख लो")) {
+                      val body = raw.replace(Regex("(?i)(नोट सेव|नोट लिख|note save|save note|लिख लो|करो|कि|that)"), "").trim()
+                      if (body.isNotBlank()) return Cmd.SaveNote(body)
+                  }
+
+                  // Notifications
+                  if (s("रिप्लाई", "reply")) {
+                      val body = raw.replace(Regex("(?i)(उसे|को|रिप्लाई|reply|करो|भेजो|दो|that)"), "").trim()
+                      if (body.isNotBlank()) return Cmd.ReplyNotif(body)
+                  }
+                  if (s("नोटिफिकेशन पढ़", "नोटिफिकेशन बता", "read notification", "मैसेज पढ़", "read message")) {
+                      val filter = when {
+                          s("whatsapp", "व्हाट्सएप") -> "whatsapp"
+                          s("telegram", "टेलीग्राम") -> "telegram"
+                          s("instagram", "इंस्टाग्राम") -> "instagram"
+                          else -> null
+                      }
+                      return Cmd.ReadNotifs(filter)
+                  }
+
+                  // Timer & Alarm
+                  if (s("timer", "टाइमर")) {
+                      val mins = extractNumber(t) ?: 5
+                      return Cmd.Timer(mins, "Suhani Timer")
+                  }
+                  if (s("alarm", "अलार्म")) {
+                      val m = Regex("(\\d{1,2})(?:[:\\s](\\d{2}))?").find(t)
+                      if (m != null) {
+                          var hr = m.groupValues[1].toIntOrNull() ?: 7
+                          val mn = m.groupValues[2].toIntOrNull() ?: 0
+                          if (s("शाम", "रात", "pm") && hr in 1..11) hr += 12
+                          if (s("सुबह", "am") && hr == 12) hr = 0
+                          return Cmd.Alarm(hr.coerceIn(0, 23), mn.coerceIn(0, 59), "Suhani Alarm")
+                      }
+                  }
+
+                  // System Panels & Nav
+                  if (s("wifi", "wi fi", "वाईफाई", "वाई फाई")) return Cmd.Panel("WIFI")
+                  if (s("bluetooth", "ब्लूटूथ")) return Cmd.Panel("BT")
+                  if (s("hotspot", "हॉटस्पॉट")) return Cmd.Panel("HOTSPOT")
+                  if (s("location", "लोकेशन", "जीपीएस", "gps")) return Cmd.Panel("LOCATION")
+                  if (s("screenshot", "स्क्रीनशॉट", "स्क्रीन शॉट")) return Cmd.Nav("SCREENSHOT")
+                  if (s("notification", "नोटिफिकेशन")) return Cmd.Nav("NOTIF")
+                  if (s("quick settings", "क्विक सेटिंग")) return Cmd.Nav("QUICK")
+                  if (w("lock") || s("स्क्रीन लॉक", "लॉक कर")) return Cmd.Nav("LOCK")
+
+                  if (s("call", "कॉल", "कोल ", "फोन लगा", "फोन कर", "phone laga", "phone kar")) {
+                      val target = tok.filter { it !in CALL_FILL }.joinToString(" ")
+                      if (target.isNotBlank()) return Cmd.Call(target)
+                  }
+
+                  val yt = APPS.first { it.label == "youtube" }
+                  if (yt.triggers.any { t.contains(it) }) {
+                      val q = tok.filter { tk -> tk !in FILL && yt.triggers.none { tk.contains(it) } && tk != "you" && tk != "tube" }.joinToString(" ")
+                      return if (q.isBlank()) Cmd.OpenApp("youtube", yt.pkg) else Cmd.YouTube(q)
+                  }
+
+                  if (s("google", "गूगल") || w("search") || s("सर्च", "खोजो", "ढूंढो", "dhundo")) {
+                      val q = tok.filter { it !in FILL && it != "google" && it != "गूगल" }.joinToString(" ")
+                      if (q.isNotBlank()) return Cmd.Web(q)
+                      if (s("google", "गूगल")) return Cmd.OpenApp("google")
+                  }
+
+                  if (w("back") || s("वापस", "पीछे", "wapas", "peeche")) return Cmd.Nav("BACK")
+                  if (w("home") || s("होम")) return Cmd.Nav("HOME")
+                  if (s("recent", "रिसेंट", "रीसेंट")) return Cmd.Nav("RECENTS")
+                  if (s("scroll", "स्क्रॉल", "स्क्रोल")) return Cmd.Scroll(w("up") || s("ऊपर", "upar"))
+
+                  val tapIdx = tok.indexOfFirst { it in setOf("tap", "click", "टैप", "क्लिक", "दबाओ", "press") }
+                  if (tapIdx >= 0) {
+                      val rest = tok.drop(tapIdx + 1).filter { it !in FILL }.joinToString(" ")
+                      if (rest.isNotBlank()) return Cmd.Tap(rest)
+                  }
+
+                  val typeIdx = tok.indexOfFirst { it in setOf("type", "टाइप", "likho", "लिखो") }
+                  if (typeIdx >= 0) {
+                      val rest = tok.drop(typeIdx + 1).joinToString(" ")
+                      if (rest.isNotBlank()) return Cmd.TypeText(rest)
+                  }
+
+                  if (tok.size <= 4) {
+                      for (a in APPS) {
+                          if (a.triggers.any { t.contains(it) }) return Cmd.OpenApp(a.label, a.pkg)
+                      }
+                  }
+
+                  val openVerb = w("open", "start", "launch") || s("खोल", "kholo", "khol")
+                  if (openVerb && tok.size <= 5) {
+                      val q = tok.filter { it !in FILL }.joinToString(" ")
+                      if (q.isNotBlank()) return Cmd.OpenApp(q)
+                  }
+
+                  return Cmd.Unknown(raw)
+              }
+          }
+
+          object Wake {
+              fun split(text: String, rawWords: String): String? {
+                  val t = CommandParser.normalize(text)
+                  val list = rawWords.split(",", "\n")
+                      .map { CommandParser.normalize(it) }
+                      .filter { it.isNotEmpty() }
+                      .sortedByDescending { it.length }
+                  for (w in list) {
+                      val idx = t.indexOf(w)
+                      if (idx >= 0) {
+                          return t.substring(idx + w.length).trim()
+                      }
+                  }
+                  return null
+              }
+          }
+          SUHANI_EOF
+
+          cat > "app/src/main/java/com/suhani/assistant/SystemControls.kt" <<'SUHANI_EOF'
+          package com.suhani.assistant
+
+          import android.app.NotificationManager
+          import android.content.ClipboardManager
+          import android.content.Context
+          import android.content.Intent
+          import android.content.IntentFilter
+          import android.hardware.camera2.CameraCharacteristics
+          import android.hardware.camera2.CameraManager
+          import android.media.AudioManager
+          import android.net.ConnectivityManager
+          import android.net.NetworkCapabilities
+          import android.os.BatteryManager
+          import android.os.Build
+          import android.provider.AlarmClock
+          import android.provider.Settings
+          import android.view.KeyEvent
+
+          object SystemControls {
+              fun torch(ctx: Context, on: Boolean): String = try {
+                  val cm = ctx.getSystemService(Context.CAMERA_SERVICE) as CameraManager
+                  val id = cm.cameraIdList.firstOrNull {
+                      cm.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+                  } ?: return "इस फ़ोन में फ़्लैश नहीं मिला"
+                  cm.setTorchMode(id, on)
+                  if (on) "टॉर्च चालू कर दी बॉस" else "टॉर्च बंद कर दी बॉस"
+              } catch (e: Exception) {
+                  LogStore.log("SYS", "torch err: ${e.message}")
+                  BossLines.error("टॉर्च कंट्रोल नहीं हो पाया")
+              }
+
+              fun volume(ctx: Context, streamName: String, dir: Int, pct: Int?): String {
+                  val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                  val stream = when (streamName) {
+                      "ring" -> AudioManager.STREAM_RING
+                      "alarm" -> AudioManager.STREAM_ALARM
+                      "call" -> AudioManager.STREAM_VOICE_CALL
+                      else -> AudioManager.STREAM_MUSIC
+                  }
+                  return try {
+                      if (dir == 0) {
+                          am.adjustStreamVolume(stream, AudioManager.ADJUST_MUTE, AudioManager.FLAG_SHOW_UI)
+                          "आवाज़ म्यूट कर दी बॉस"
+                      } else if (pct != null) {
+                          val max = am.getStreamMaxVolume(stream)
+                          val target = ((pct.coerceIn(0, 100) / 100f) * max).toInt()
+                          am.setStreamVolume(stream, target, AudioManager.FLAG_SHOW_UI)
+                          "आवाज़ $pct प्रतिशत सेट कर दी बॉस"
+                      } else {
+                          val adj = if (dir > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
+                          repeat(3) { am.adjustStreamVolume(stream, adj, AudioManager.FLAG_SHOW_UI) }
+                          if (dir > 0) "आवाज़ बढ़ा दी बॉस" else "आवाज़ कम कर दी बॉस"
+                      }
+                  } catch (e: SecurityException) {
+                      "बॉस पहले DND / Notification Policy की परमिशन दे दो"
+                  } catch (e: Exception) {
+                      BossLines.error("वॉल्यूम नहीं बदल पाया")
+                  }
+              }
+
+              fun brightness(ctx: Context, dir: Int, pct: Int?): String {
+                  if (!Settings.System.canWrite(ctx)) return "बॉस ब्राइटनेस के लिए Write Settings की परमिशन दो"
+                  return try {
+                      val cr = ctx.contentResolver
+                      val cur = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, 128)
+                      val next = if (pct != null) {
+                          ((pct.coerceIn(5, 100) / 100f) * 255f).toInt()
+                      } else {
+                          (cur + dir * 55).coerceIn(13, 255)
+                      }
+                      Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
+                      Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, next)
+                      "ब्राइटनेस ${(next * 100) / 255} प्रतिशत कर दी बॉस"
+                  } catch (e: Exception) {
+                      BossLines.error("ब्राइटनेस नहीं बदल पाई")
+                  }
+              }
+
+              fun soundMode(ctx: Context, mode: String): String {
+                  val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                  val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                  if (!nm.isNotificationPolicyAccessGranted) {
+                      return "बॉस Silent या DND बदलने के लिए Do Not Disturb एक्सेस चालू करो"
+                  }
+                  return try {
+                      when (mode) {
+                          "dnd_on" -> { nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_NONE); "DND चालू कर दिया बॉस" }
+                          "dnd_off" -> { nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL); "DND बंद कर दिया बॉस" }
+                          "silent" -> { am.ringerMode = AudioManager.RINGER_MODE_SILENT; "फ़ोन साइलेंट कर दिया बॉस" }
+                          "vibrate" -> { am.ringerMode = AudioManager.RINGER_MODE_VIBRATE; "फ़ोन वाइब्रेट मोड पर कर दिया बॉस" }
+                          else -> {
+                              nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
+                              am.ringerMode = AudioManager.RINGER_MODE_NORMAL
+                              "फ़ोन नॉर्मल रिंग मोड पर कर दिया बॉस"
+                          }
+                      }
+                  } catch (e: Exception) {
+                      BossLines.error("साउंड मोड नहीं बदला")
+                  }
+              }
+
+              fun autoRotate(ctx: Context, on: Boolean): String {
+                  if (!Settings.System.canWrite(ctx)) return "बॉस Auto Rotate के लिए Write Settings की परमिशन दो"
+                  Settings.System.putInt(ctx.contentResolver, Settings.System.ACCELEROMETER_ROTATION, if (on) 1 else 0)
+                  return if (on) "ऑटो रोटेट चालू कर दिया बॉस" else "ऑटो रोटेट बंद कर दिया बॉस"
+              }
+
+              fun media(ctx: Context, action: String): String {
+                  val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                  val code = when (action) {
+                      "next" -> KeyEvent.KEYCODE_MEDIA_NEXT
+                      "prev" -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
+                      "pause" -> KeyEvent.KEYCODE_MEDIA_PAUSE
+                      else -> KeyEvent.KEYCODE_MEDIA_PLAY
+                  }
+                  am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+                  am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+                  return when (action) {
+                      "next" -> "अगला गाना चला दिया बॉस"
+                      "prev" -> "पिछला गाना चला दिया बॉस"
+                      "pause" -> "म्यूजिक पॉज़ कर दिया बॉस"
+                      else -> "म्यूजिक चालू कर दिया बॉस"
+                  }
+              }
+
+              fun setAlarm(ctx: Context, hour: Int, min: Int, label: String): String {
+                  val i = Intent(AlarmClock.ACTION_SET_ALARM)
+                      .putExtra(AlarmClock.EXTRA_HOUR, hour)
+                      .putExtra(AlarmClock.EXTRA_MINUTES, min)
+                      .putExtra(AlarmClock.EXTRA_MESSAGE, label)
+                      .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+                      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                  return try {
+                      ctx.startActivity(i)
+                      "बॉस $hour बजकर $min मिनट का अलार्म लगा दिया"
+                  } catch (e: Exception) {
+                      BossLines.error("अलार्म ऐप ने मना कर दिया")
+                  }
+              }
+
+              fun setTimer(ctx: Context, minutes: Int, label: String): String {
+                  val i = Intent(AlarmClock.ACTION_SET_TIMER)
+                      .putExtra(AlarmClock.EXTRA_LENGTH, minutes.coerceIn(1, 300) * 60)
+                      .putExtra(AlarmClock.EXTRA_MESSAGE, label)
+                      .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+                      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                  return try {
+                      ctx.startActivity(i)
+                      "बॉस $minutes मिनट का टाइमर लगा दिया"
+                  } catch (e: Exception) {
+                      BossLines.error("टाइमर नहीं लग पाया")
+                  }
+              }
+
+              fun batteryStatus(ctx: Context): String {
+                  val st = ctx.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+                  val level = st?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+                  val scale = st?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+                  val status = st?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+                  val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+                  val pct = if (level >= 0 && scale > 0) (level * 100) / scale else -1
+                  return if (pct >= 0) "बॉस बैटरी $pct प्रतिशत है${if (charging) " और चार्ज हो रही है" else ""}" else "बैटरी स्थिति नहीं मिली"
+              }
+
+              fun networkStatus(ctx: Context): String {
+                  val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+                  val net = cm.activeNetwork ?: return "बॉस अभी इंटरनेट बंद है"
+                  val caps = cm.getNetworkCapabilities(net) ?: return "बॉस इंटरनेट उपलब्ध नहीं है"
+                  return when {
+                      caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "बॉस Wi-Fi कनेक्टेड है"
+                      caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "बॉस मोबाइल डेटा चालू है"
+                      else -> "बॉस इंटरनेट चालू है"
+                  }
+              }
+
+              fun clipboardText(ctx: Context): String {
+                  val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                  val t = cm.primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString()?.trim()
+                  return if (t.isNullOrBlank()) "बॉस क्लिपबोर्ड खाली है" else "क्लिपबोर्ड में लिखा है: ${t.take(180)}"
+              }
+
+              fun internetPanel(ctx: Context) {
+                  val action = if (Build.VERSION.SDK_INT >= 29) Settings.Panel.ACTION_INTERNET_CONNECTIVITY else Settings.ACTION_WIFI_SETTINGS
+                  ctx.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+              }
+          }
+          SUHANI_EOF
+
+          cat > "app/src/main/java/com/suhani/assistant/NotificationAgent.kt" <<'SUHANI_EOF'
+          package com.suhani.assistant
+
+          import android.app.Notification
+          import android.app.RemoteInput
+          import android.content.Context
+          import android.content.Intent
+          import android.os.Bundle
+          import android.service.notification.NotificationListenerService
+          import android.service.notification.StatusBarNotification
+
+          class NotificationAgent : NotificationListenerService() {
+              data class Item(
+                  val app: String,
+                  val pkg: String,
+                  val title: String,
+                  val text: String,
+                  val time: Long,
+                  val replyAction: Notification.Action?
+              )
+
+              companion object {
+                  @Volatile var instance: NotificationAgent? = null
+                  private val items = ArrayDeque<Item>()
+
+                  @Synchronized
+                  fun readLatest(filter: String?): String {
+                      val list = if (filter.isNullOrBlank()) items.toList() else items.filter {
+                          it.app.lowercase().contains(filter.lowercase()) || it.pkg.lowercase().contains(filter.lowercase())
+                      }
+                      if (list.isEmpty()) return "बॉस कोई नया नोटिफिकेशन नहीं है"
+                      return list.take(3).joinToString(" । ") { "${it.app} पर ${it.title}: ${it.text.take(90)}" }
+                  }
+
+                  @Synchronized
+                  fun replyLast(ctx: Context, replyText: String): String {
+                      val target = items.firstOrNull { it.replyAction?.remoteInputs?.isNotEmpty() == true }
+                          ?: return "बॉस रिप्लाई करने लायक कोई मैसेज नोटिफिकेशन नहीं मिला"
+                      val action = target.replyAction ?: return "रिप्लाई उपलब्ध नहीं है"
+                      val inputs = action.remoteInputs ?: return "रिप्लाई बॉक्स नहीं मिला"
+                      return try {
+                          val intent = Intent()
+                          val bundle = Bundle()
+                          for (ri in inputs) bundle.putCharSequence(ri.resultKey, replyText)
+                          RemoteInput.addResultsToIntent(inputs, intent, bundle)
+                          action.actionIntent.send(ctx, 0, intent)
+                          "बॉस ${target.title} को रिप्लाई भेज दिया"
+                      } catch (e: Exception) {
+                          LogStore.log("NOTIF", "reply err: ${e.message}")
+                          BossLines.error("रिप्लाई नहीं जा पाया")
+                      }
+                  }
+              }
+
+              override fun onListenerConnected() {
+                  super.onListenerConnected()
+                  instance = this
+                  LogStore.log("NOTIF", "listener connected")
+              }
+
+              override fun onDestroy() {
+                  instance = null
+                  super.onDestroy()
+              }
+
+              override fun onNotificationPosted(sbn: StatusBarNotification?) {
+                  sbn ?: return
+                  if (sbn.packageName == packageName) return
+                  if (Prefs.isBlacklisted(this, sbn.packageName)) return
+                  val extras = sbn.notification.extras ?: return
+                  val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim() ?: ""
+                  val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim() ?: ""
+                  if (title.isBlank() && text.isBlank()) return
+                  val app = try {
+                      packageManager.getApplicationLabel(packageManager.getApplicationInfo(sbn.packageName, 0)).toString()
+                  } catch (e: Exception) {
+                      sbn.packageName
+                  }
+                  val replyAct = sbn.notification.actions?.firstOrNull { it.remoteInputs?.isNotEmpty() == true }
+                  synchronized(Companion) {
+                      items.removeAll { it.pkg == sbn.packageName && it.title == title && it.text == text }
+                      if (items.size >= 20) items.removeLast()
+                      items.addFirst(Item(app, sbn.packageName, title, text, System.currentTimeMillis(), replyAct))
+                  }
+              }
+          }
+          SUHANI_EOF
+
+          cat > "app/src/main/java/com/suhani/assistant/ScreenReader.kt" <<'SUHANI_EOF'
+          package com.suhani.assistant
+
+          import android.content.Context
+          import android.graphics.Rect
+          import android.view.accessibility.AccessibilityNodeInfo
+
+          object ScreenReader {
+              data class NodeRef(val id: Int, val text: String, val bounds: Rect, val clickable: Boolean, val editable: Boolean)
+              data class Snapshot(val pkg: String, val blocked: Boolean, val summary: String, val nodes: List<NodeRef>)
+
+              fun capture(ctx: Context, root: AccessibilityNodeInfo?): Snapshot {
+                  if (root == null) return Snapshot("", false, "स्क्रीन अभी उपलब्ध नहीं है", emptyList())
+                  val pkg = root.packageName?.toString() ?: ""
+                  if (Prefs.isBlacklisted(ctx, pkg)) {
+                      return Snapshot(pkg, true, "यह सुरक्षित ऐप (ब्लैकलिस्ट) है।", emptyList())
+                  }
+                  val list = mutableListOf<NodeRef>()
+                  val sb = StringBuilder()
+                  val queue = ArrayDeque<AccessibilityNodeInfo>()
+                  queue.add(root)
+                  var id = 1
+                  while (queue.isNotEmpty() && list.size < 75) {
+                      val n = queue.removeFirst()
+                      val t = n.text?.toString()?.trim()?.replace("\n", " ") ?: ""
+                      val d = n.contentDescription?.toString()?.trim()?.replace("\n", " ") ?: ""
+                      val label = (if (t.isNotBlank()) t else d).take(55)
+                      val interesting = n.isEditable || n.isClickable || label.isNotBlank()
+                      if (interesting && n.isVisibleToUser && (label.isNotBlank() || n.isEditable)) {
+                          val rect = Rect()
+                          n.getBoundsInScreen(rect)
+                          if (rect.width() > 6 && rect.height() > 6) {
+                              val flags = buildString {
+                                  if (n.isClickable) append("C")
+                                  if (n.isEditable) append("E")
+                              }
+                              val display = if (label.isNotBlank()) label else "input"
+                              list.add(NodeRef(id, display, rect, n.isClickable, n.isEditable))
+                              sb.append("[$id] $display")
+                              if (flags.isNotEmpty()) sb.append(" ($flags)")
+                              sb.append("\n")
+                              id++
+                          }
+                      }
+                      for (i in 0 until n.childCount) {
+                          n.getChild(i)?.let { queue.add(it) }
+                      }
+                  }
+                  return Snapshot(pkg, false, sb.toString().ifBlank { "स्क्रीन पर कोई टेक्स्ट नहीं मिला" }, list)
+              }
+          }
+          SUHANI_EOF
+
+          cat > "app/src/main/java/com/suhani/assistant/CommandRunner.kt" <<'SUHANI_EOF'
+          package com.suhani.assistant
+
+          import android.Manifest
+          import android.app.KeyguardManager
+          import android.content.Context
+          import android.content.Intent
+          import android.content.pm.PackageManager
+          import android.net.Uri
+          import android.provider.ContactsContract
+          import android.provider.MediaStore
+          import android.provider.Settings
+          import java.net.URLEncoder
+          import java.text.SimpleDateFormat
+          import java.util.Date
+          import java.util.Locale
+
+          data class RunResult(
+              val reply: String,
+              val confirmPrompt: String? = null,
+              val onConfirm: (() -> String)? = null,
+              val stopService: Boolean = false,
+              val sleepAfter: Boolean = false
+          )
+
+          class CommandRunner(private val ctx: Context) {
+
+              private fun has(p: String) = ctx.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
+
+              private fun isDeviceHardLocked(): Boolean {
+                  val km = ctx.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+                  return km.isDeviceLocked
+              }
+
+              private fun launch(intent: Intent, okMsg: String): String {
+                  intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                  return try {
+                      val c: Context = SuhaniAccessibilityService.instance ?: ctx
+                      c.startActivity(intent)
+                      okMsg
+                  } catch (e: Exception) {
+                      LogStore.log("CMD", "launch err: ${e.message}")
+                      BossLines.error("यह ऐप नहीं खुल पाया")
+                  }
+              }
+
+              fun run(cmd: Cmd): RunResult {
+                  val text = when (cmd) {
+                      is Cmd.Torch -> SystemControls.torch(ctx, cmd.on)
+                      is Cmd.Volume -> SystemControls.volume(ctx, cmd.stream, cmd.dir, cmd.pct)
+                      is Cmd.Brightness -> SystemControls.brightness(ctx, cmd.dir, cmd.pct)
+                      is Cmd.SoundMode -> SystemControls.soundMode(ctx, cmd.mode)
+                      is Cmd.AutoRotate -> SystemControls.autoRotate(ctx, cmd.on)
+                      is Cmd.Media -> SystemControls.media(ctx, cmd.action)
+                      is Cmd.Alarm -> SystemControls.setAlarm(ctx, cmd.hour, cmd.minute, cmd.label)
+                      is Cmd.Timer -> SystemControls.setTimer(ctx, cmd.minutes, cmd.label)
+                      is Cmd.Battery -> SystemControls.batteryStatus(ctx)
+                      is Cmd.Network -> SystemControls.networkStatus(ctx)
+                      is Cmd.DateTime -> "अभी समय है " + SimpleDateFormat("h:mm a, d MMMM", Locale.ENGLISH).format(Date())
+                      is Cmd.ClipboardRead -> SystemControls.clipboardText(ctx)
+                      is Cmd.SaveNote -> { Prefs.addNote(ctx, cmd.text); "नोट सेव कर लिया बॉस" }
+                      is Cmd.ReadNotes -> {
+                          val list = Prefs.getNotes(ctx)
+                          if (list.isEmpty()) "बॉस अभी कोई नोट सेव नहीं है" else "आपके नोट्स: " + list.take(3).joinToString(" । ")
+                      }
+                      is Cmd.ReadNotifs -> NotificationAgent.readLatest(cmd.filter)
+                      is Cmd.ReplyNotif -> {
+                          if (Prefs.confirmActions(ctx)) {
+                              return RunResult(
+                                  reply = "बॉस, क्या रिप्लाई भेज दूँ: ${cmd.text}? हाँ या नहीं बोलिए।",
+                                  confirmPrompt = cmd.text,
+                                  onConfirm = { NotificationAgent.replyLast(ctx, cmd.text) }
+                              )
+                          }
+                          NotificationAgent.replyLast(ctx, cmd.text)
+                      }
+                      is Cmd.Panel -> panel(cmd.kind)
+                      is Cmd.Call -> return callWithConfirm(cmd.target)
+                      is Cmd.Unlock -> unlock()
+                      is Cmd.Sleep -> return RunResult(BossLines.sleep(), sleepAfter = true)
+                      is Cmd.StopService -> return RunResult("ठीक है बॉस, मैं बंद हो रही हूँ।", stopService = true)
+                      is Cmd.OpenApp -> {
+                          if (isDeviceHardLocked()) return RunResult(BossLines.locked())
+                          openApp(cmd)
+                      }
+                      is Cmd.YouTube -> {
+                          if (isDeviceHardLocked()) return RunResult(BossLines.locked())
+                          youtube(cmd.query)
+                      }
+                      is Cmd.Web -> {
+                          if (isDeviceHardLocked()) return RunResult(BossLines.locked())
+                          web(cmd.query)
+                      }
+                      is Cmd.Nav -> withAcc { if (it.navigate(cmd.kind)) "हो गया बॉस" else BossLines.error("यह इस फ़ोन पर नहीं चला") }
+                      is Cmd.Scroll -> withAcc { it.scroll(cmd.up); "स्क्रॉल कर दिया बॉस" }
+                      is Cmd.Tap -> withAcc { if (it.tapByText(cmd.text)) "${cmd.text} दबा दिया बॉस" else "स्क्रीन पर ${cmd.text} नहीं मिला बॉस" }
+                      is Cmd.TypeText -> withAcc { if (it.typeText(cmd.text)) "लिख दिया बॉस" else "लिखने का बॉक्स नहीं मिला बॉस" }
+                      else -> "बॉस मुझे समझ नहीं आया"
+                  }
+                  return RunResult(text)
+              }
+
+              private fun withAcc(block: (SuhaniAccessibilityService) -> String): String {
+                  val acc = SuhaniAccessibilityService.instance ?: return "बॉस पहले Accessibility सेवा चालू कर दो"
+                  if (isDeviceHardLocked()) return BossLines.locked()
+                  return block(acc)
+              }
+
+              private fun unlock(): String {
+                  WakeActivity.wake(ctx)
+                  val km = ctx.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+                  if (km.isDeviceLocked) return BossLines.locked()
+                  val acc = SuhaniAccessibilityService.instance ?: return "स्क्रीन जगा दी बॉस"
+                  acc.swipeUnlock()
+                  return "अनलॉक कर रही हूँ बॉस"
+              }
+
+              private fun panel(kind: String): String = when (kind) {
+                  "WIFI" -> { SystemControls.internetPanel(ctx); "इंटरनेट पैनल खोल दिया बॉस" }
+                  "BT" -> launch(Intent(Settings.ACTION_BLUETOOTH_SETTINGS), "ब्लूटूथ सेटिंग खोल दी बॉस")
+                  "LOCATION" -> launch(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS), "लोकेशन सेटिंग खोल दी बॉस")
+                  else -> {
+                      val tether = Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings")
+                      try {
+                          ctx.startActivity(tether.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                          "हॉटस्पॉट सेटिंग खोल दी बॉस"
+                      } catch (e: Exception) {
+                          launch(Intent(Settings.ACTION_WIRELESS_SETTINGS), "वायरलेस सेटिंग खोल दी बॉस")
+                      }
+                  }
+              }
+
+              private fun openApp(c: Cmd.OpenApp): String {
+                  val pm = ctx.packageManager
+                  if (c.pkg == "settings") return launch(Intent(Settings.ACTION_SETTINGS), "सेटिंग्स खोल रही हूँ")
+                  if (c.pkg == "dialer") return launch(Intent(Intent.ACTION_DIAL), "डायलर खोल रही हूँ")
+                  if (c.pkg != null) {
+                      pm.getLaunchIntentForPackage(c.pkg)?.let { return launch(it, "${c.query} खोल रही हूँ") }
+                  }
+                  val apps = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+                  val hit = FuzzyMatcher.bestMatch(c.query, apps, { it.loadLabel(pm).toString() }, 0.56)
+                  if (hit != null) {
+                      pm.getLaunchIntentForPackage(hit.activityInfo.packageName)?.let {
+                          return launch(it, "${hit.loadLabel(pm)} खोल रही हूँ")
+                      }
+                  }
+                  if (c.query.lowercase().contains("camera") || c.query.contains("कैमरा")) {
+                      return launch(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA), "कैमरा खोल रही हूँ")
+                  }
+                  return "बॉस ${c.query} नाम का ऐप नहीं मिला"
+              }
+
+              private fun youtube(q: String): String {
+                  val uri = Uri.parse("https://www.youtube.com/results?search_query=" + URLEncoder.encode(q, "UTF-8"))
+                  val i = Intent(Intent.ACTION_VIEW, uri).setPackage("com.google.android.youtube")
+                  return try {
+                      ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                      "यूट्यूब पर $q खोज रही हूँ"
+                  } catch (e: Exception) {
+                      launch(Intent(Intent.ACTION_VIEW, uri), "$q खोज रही हूँ")
+                  }
+              }
+
+              private fun web(q: String): String {
+                  val uri = Uri.parse("https://www.google.com/search?q=" + URLEncoder.encode(q, "UTF-8"))
+                  return launch(Intent(Intent.ACTION_VIEW, uri), "गूगल पर $q खोज रही हूँ")
+              }
+
+              private fun callWithConfirm(rawTarget: String): RunResult {
+                  val resolvedName = Prefs.resolveNickname(ctx, rawTarget) ?: rawTarget
+                  val digits = resolvedName.filter { it.isDigit() || it == '+' }
+                  val number: String? = if (digits.count { it.isDigit() } >= 5) digits else findContactNumber(resolvedName)
+                  if (number == null) {
+                      return RunResult(
+                          if (!has(Manifest.permission.READ_CONTACTS)) "बॉस पहले Contacts की परमिशन दो"
+                          else "बॉस $rawTarget नाम का संपर्क नहीं मिला"
+                      )
+                  }
+                  val dialAction = {
+                      val uri = Uri.fromParts("tel", number, null)
+                      val act = if (has(Manifest.permission.CALL_PHONE)) Intent.ACTION_CALL else Intent.ACTION_DIAL
+                      launch(Intent(act, uri), "$rawTarget को कॉल लगा रही हूँ बॉस")
+                  }
+                  return if (Prefs.confirmActions(ctx)) {
+                      RunResult(
+                          reply = "बॉस, क्या $rawTarget को कॉल लगा दूँ? हाँ या नहीं बोलिए।",
+                          confirmPrompt = "Call $rawTarget",
+                          onConfirm = dialAction
+                      )
+                  } else {
+                      RunResult(dialAction())
+                  }
+              }
+
+              private fun findContactNumber(name: String): String? {
+                  if (!has(Manifest.permission.READ_CONTACTS)) return null
+                  val list = mutableListOf<Pair<String, String>>()
+                  ctx.contentResolver.query(
+                      ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                      arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
+                      null, null, null
+                  )?.use { cur ->
+                      while (cur.moveToNext() && list.size < 600) {
+                          val n = cur.getString(0) ?: continue
+                          val p = cur.getString(1) ?: continue
+                          list.add(n to p)
+                      }
+                  }
+                  return FuzzyMatcher.bestMatch(name, list, { it.first }, 0.56)?.second
+              }
+          }
+          SUHANI_EOF
+
+          cat > "app/src/main/java/com/suhani/assistant/OnlineBrain.kt" <<'SUHANI_EOF'
+          package com.suhani.assistant
+
+          import android.content.Context
+          import android.net.ConnectivityManager
+          import android.net.NetworkCapabilities
+          import org.json.JSONArray
+          import org.json.JSONObject
+          import java.net.HttpURLConnection
+          import java.net.URL
+
+          object OnlineBrain {
+              private val history = ArrayDeque<Pair<String, String>>()
+
+              private const val SYS_SIMPLE = """You are Suhani, a cute loyal Hindi/Hinglish voice assistant inside an Android phone. Always address the user politely as "बॉस" (Boss).
+          Reply ONLY with one valid JSON object, no markdown:
+          If it's a single direct phone action: {"cmd":"<command>"} using commands like:
+          open <app> | torch on | torch off | volume up | volume down | mute | brightness 50 | dnd on | dnd off | silent | normal | battery | time | go back | go home | screenshot | lock screen | scroll down | scroll up | call <name> | youtube search <q> | google search <q> | wifi | bluetooth | read notification | timer 5
+          If it needs multiple steps on the phone screen (like opening WhatsApp and sending a message, reading/translating current screen, tapping first video): {"agent":true}
+          Otherwise reply short spoken Hindi/Hinglish (max 2 sentences): {"say":"..."}"""
+
+              private const val SYS_AGENT = """You are Suhani's Android screen automation agent. You receive the user's goal, past steps, and current screen nodes formatted as [id] text (C=clickable, E=editable).
+          Reply ONLY with one JSON object:
+          {"step":"open","app":"whatsapp","say":"..."}
+          {"step":"click_id","id":3,"say":"..."}
+          {"step":"type_id","id":5,"text":"hello","say":"..."}
+          {"step":"tap_text","text":"Send","say":"..."}
+          {"step":"scroll","dir":"down","say":"..."}
+          {"step":"nav","kind":"BACK","say":"..."}
+          {"step":"wait","ms":900,"say":"..."}
+          {"step":"cmd","cmd":"torch on","say":"..."}
+          {"step":"done","say":"<short Hindi reply for Boss>"}"""
+
+              fun isOnline(ctx: Context): Boolean {
+                  val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+                  val net = cm.activeNetwork ?: return false
+                  val caps = cm.getNetworkCapabilities(net) ?: return false
+                  return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+              }
+
+              private fun callWithFailover(ctx: Context, systemPrompt: String, userContent: String, includeHistory: Boolean): String? {
+                  for (slot in 1..3) {
+                      val key = Prefs.brainKey(ctx, slot)
+                      val base = Prefs.brainBase(ctx, slot)
+                      val model = Prefs.brainModel(ctx, slot)
+                      if (key.isBlank() || base.isBlank() || model.isBlank()) continue
+                      try {
+                          val endpoint = if (base.endsWith("/chat/completions")) base else "$base/chat/completions"
+                          val conn = URL(endpoint).openConnection() as HttpURLConnection
+                          conn.requestMethod = "POST"
+                          conn.connectTimeout = 9000
+                          conn.readTimeout = 22000
+                          conn.doOutput = true
+                          conn.setRequestProperty("Content-Type", "application/json")
+                          conn.setRequestProperty("Authorization", "Bearer $key")
+
+                          val msgs = JSONArray().put(JSONObject().put("role", "system").put("content", systemPrompt))
+                          if (includeHistory) {
+                              synchronized(history) {
+                                  for ((u, a) in history) {
+                                      msgs.put(JSONObject().put("role", "user").put("content", u))
+                                      msgs.put(JSONObject().put("role", "assistant").put("content", a))
+                                  }
+                              }
+                          }
+                          msgs.put(JSONObject().put("role", "user").put("content", userContent))
+
+                          val body = JSONObject()
+                              .put("model", model)
+                              .put("temperature", 0.25)
+                              .put("messages", msgs)
+                          conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+
+                          val code = conn.responseCode
+                          val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+                          val raw = stream?.bufferedReader()?.use { it.readText() } ?: ""
+                          if (code in 200..299) {
+                              val content = JSONObject(raw)
+                                  .getJSONArray("choices").getJSONObject(0)
+                                  .getJSONObject("message").getString("content")
+                                  .trim()
+                                  .removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
+                              LogStore.log("AI", "slot $slot ok ($model)")
+                              return content
+                          } else {
+                              LogStore.log("AI", "slot $slot HTTP $code: ${raw.take(120)}")
+                          }
+                      } catch (e: Throwable) {
+                          LogStore.log("AI", "slot $slot err: ${e.message}")
+                      }
+                  }
+                  return null
+              }
+
+              data class SimpleReply(val say: String? = null, val cmd: String? = null, val agent: Boolean = false)
+
+              fun askSimple(ctx: Context, userText: String): SimpleReply? {
+                  val content = callWithFailover(ctx, SYS_SIMPLE, userText, true) ?: return null
+                  return try {
+                      val o = JSONObject(content)
+                      val agent = o.optBoolean("agent", false)
+                      val cmd = o.optString("cmd", "").ifBlank { null }
+                      val say = o.optString("say", "").ifBlank { null }
+                      if (say != null) {
+                          synchronized(history) {
+                              if (history.size >= 6) history.removeFirst()
+                              history.addLast(userText to say)
+                          }
+                      }
+                      SimpleReply(say = say, cmd = cmd, agent = agent)
+                  } catch (e: Exception) {
+                      SimpleReply(say = content.take(220))
+                  }
+              }
+
+              fun askAgentStep(ctx: Context, goal: String, screenPkg: String, screenSummary: String, past: List<String>): JSONObject? {
+                  val payload = "GOAL: $goal\nPAST: ${past.joinToString(" -> ")}\nAPP: $screenPkg\nSCREEN:\n$screenSummary"
+                  val content = callWithFailover(ctx, SYS_AGENT, payload, false) ?: return null
+                  return try { JSONObject(content) } catch (e: Exception) { null }
+              }
+          }
+          SUHANI_EOF
+
+          cat > "app/src/main/java/com/suhani/assistant/AgentBrain.kt" <<'SUHANI_EOF'
+          package com.suhani.assistant
+
+          import android.app.KeyguardManager
+          import android.content.Context
+
+          object AgentBrain {
+              fun run(
+                  ctx: Context,
+                  goal: String,
+                  onStatus: (String) -> Unit,
+                  isCancelled: () -> Boolean
+              ): String {
+                  val acc = SuhaniAccessibilityService.instance
+                      ?: return "बॉस मल्टी-स्टेप कंट्रोल के लिए पहले Accessibility चालू करो।"
+                  val km = ctx.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+                  if (km.isDeviceLocked) return BossLines.locked()
+
+                  val past = mutableListOf<String>()
+                  var lastSig = ""
+                  var sameCount = 0
+
+                  for (step in 1..8) {
+                      if (isCancelled()) return "बॉस कैंसल कर दिया।"
+                      val snap = ScreenReader.capture(ctx, acc.rootInActiveWindow)
+                      if (snap.blocked) return "बॉस यह बैंकिंग या सुरक्षित ऐप है, यहाँ मैं स्क्रीन नहीं पढ़ती।"
+
+                      val stepObj = OnlineBrain.askAgentStep(ctx, goal, snap.pkg, snap.summary, past)
+                          ?: return BossLines.error("AI सर्वर से जवाब नहीं मिला।")
+
+                      val action = stepObj.optString("step", "")
+                      val say = stepObj.optString("say", "")
+                      val id = stepObj.optInt("id", -1)
+                      val text = stepObj.optString("text", "")
+                      val dir = stepObj.optString("dir", "down")
+
+                      val sig = "${snap.pkg}|${snap.summary.hashCode()}|$action|$id|$text|$dir"
+                      if (sig == lastSig) {
+                          sameCount++
+                          if (sameCount >= 2) return BossLines.error("स्क्रीन आगे नहीं बढ़ रही, इसलिए रुक गई।")
+                      } else {
+                          lastSig = sig
+                          sameCount = 0
+                      }
+
+                      if (say.isNotBlank()) onStatus(say)
+                      LogStore.log("AGENT", "step $step: $action ($say)")
+
+                      when (action) {
+                          "done" -> return if (say.isNotBlank()) say else BossLines.done()
+                          "open" -> {
+                              val app = stepObj.optString("app", "")
+                              val r = CommandRunner(ctx).run(Cmd.OpenApp(app))
+                              past.add("open:$app")
+                              if (r.reply.contains("नहीं मिला")) return r.reply
+                          }
+                          "click_id" -> {
+                              val ref = snap.nodes.firstOrNull { it.id == id }
+                              if (ref == null) {
+                                  past.add("click_miss:$id")
+                              } else {
+                                  acc.tapRect(ref.bounds)
+                                  past.add("click:${ref.text.take(15)}")
+                              }
+                          }
+                          "type_id" -> {
+                              val ref = snap.nodes.firstOrNull { it.id == id }
+                              if (ref != null) {
+                                  acc.tapRect(ref.bounds)
+                                  Thread.sleep(300)
+                              }
+                              acc.typeText(text)
+                              past.add("type:${text.take(15)}")
+                          }
+                          "tap_text" -> {
+                              acc.tapByText(text)
+                              past.add("tap:$text")
+                          }
+                          "scroll" -> {
+                              acc.scroll(dir == "up")
+                              past.add("scroll:$dir")
+                          }
+                          "nav" -> {
+                              acc.navigate(stepObj.optString("kind", "BACK"))
+                              past.add("nav:${stepObj.optString("kind")}")
+                          }
+                          "cmd" -> {
+                              val c = CommandParser.parse(stepObj.optString("cmd", ""))
+                              val res = CommandRunner(ctx).run(c)
+                              past.add("cmd:${stepObj.optString("cmd")}")
+                              if (res.onConfirm != null) return res.reply
+                          }
+                          "wait" -> {
+                              val ms = stepObj.optLong("ms", 900L).coerceIn(300L, 2500L)
+                              Thread.sleep(ms)
+                              past.add("wait")
+                              continue
+                          }
+                          else -> return if (say.isNotBlank()) say else BossLines.error("अज्ञात स्टेप मिला।")
+                      }
+                      Thread.sleep(950)
+                  }
+                  return "बॉस, मैंने कोशिश की पर कई स्टेप्स के बाद भी काम पूरा नहीं हुआ।"
+              }
+          }
+
+          object Brain {
+              fun process(
+                  ctx: Context,
+                  rawText: String,
+                  onStatus: (String) -> Unit,
+                  isCancelled: () -> Boolean
+              ): RunResult {
+                  val t = CommandParser.normalize(rawText)
+                  // 1. Check Custom Routines
+                  val routines = Prefs.getRoutines(ctx)
+                  for ((name, steps) in routines) {
+                      if (t == name || t.contains(name)) {
+                          val outs = steps.map { CommandRunner(ctx).run(CommandParser.parse(it)).reply }
+                          return RunResult("बॉस $name चला दिया। " + outs.lastOrNull().orEmpty())
+                      }
+                  }
+                  // 2. Fast local parser
+                  val parsed = CommandParser.parse(rawText)
+                  if (parsed !is Cmd.Unknown) {
+                      return CommandRunner(ctx).run(parsed)
+                  }
+                  // 3. Online AI Brain (3-layer failover)
+                  if (!OnlineBrain.isOnline(ctx)) {
+                      return RunResult("बॉस इंटरनेट बंद है, ऑनलाइन काम अभी नहीं हो पा रहा।")
+                  }
+                  val ai = OnlineBrain.askSimple(ctx, rawText)
+                      ?: return RunResult(BossLines.error("API key या नेटवर्क चेक करो।"))
+                  if (ai.agent) {
+                      return RunResult(AgentBrain.run(ctx, rawText, onStatus, isCancelled))
+                  }
+                  if (ai.cmd != null) {
+                      val c = CommandParser.parse(ai.cmd)
+                      return if (c !is Cmd.Unknown) CommandRunner(ctx).run(c)
+                      else RunResult(AgentBrain.run(ctx, rawText, onStatus, isCancelled))
+                  }
+                  return RunResult(ai.say ?: "बॉस मुझे समझ नहीं आया।")
+              }
+          }
+          SUHANI_EOF
+
+          cat > "app/src/main/java/com/suhani/assistant/VoiceEngine.kt" <<'SUHANI_EOF'
+          package com.suhani.assistant
+
+          import android.content.Context
+          import android.media.AudioAttributes
+          import android.media.MediaPlayer
+          import android.os.Handler
+          import android.os.Looper
+          import android.speech.tts.TextToSpeech
+          import android.speech.tts.UtteranceProgressListener
+          import org.json.JSONArray
+          import org.json.JSONObject
+          import java.io.File
+          import java.net.HttpURLConnection
+          import java.net.URL
+          import java.security.MessageDigest
+          import java.util.Locale
+          import java.util.concurrent.Executors
+          import java.util.concurrent.atomic.AtomicBoolean
+
+          class VoiceEngine(private val ctx: Context) {
+              private val main = Handler(Looper.getMainLooper())
+              private val worker = Executors.newSingleThreadExecutor()
+              private var player: MediaPlayer? = null
+              private var tts: TextToSpeech? = null
+              @Volatile private var ttsReady = false
+              @Volatile private var activeTurn = 0L
+
+              init {
+                  tts = TextToSpeech(ctx) { st ->
+                      if (st == TextToSpeech.SUCCESS) {
+                          val r = tts?.setLanguage(Locale("hi", "IN"))
+                          if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
+                              tts?.setLanguage(Locale.getDefault())
+                          }
+                          ttsReady = true
+                      }
+                  }
+              }
+
+              private fun cacheFile(text: String, url: String, voice: String, speed: Float, pitch: Float): File {
+                  val dir = File(ctx.cacheDir, "tts_cache").apply { mkdirs() }
+                  val key = "$url|$voice|$speed|$pitch|$text"
+                  val hash = MessageDigest.getInstance("SHA-256").digest(key.toByteArray())
+                      .joinToString("") { "%02x".format(it) }.take(28)
+                  return File(dir, "$hash.audio")
+              }
+
+              fun clearCache() {
+                  File(ctx.cacheDir, "tts_cache").deleteRecursively()
+                  LogStore.log("TTS", "cache cleared")
+              }
+
+              private fun downloadFromApi(baseUrl: String, key: String, voice: String, mode: String, speed: Float, pitch: Float, text: String): ByteArray? {
+                  if (baseUrl.isBlank()) return null
+                  return try {
+                      val useOpenAi = mode == "openai" || (mode == "auto" && baseUrl.contains("/audio/speech"))
+                      val endpoint = when {
+                          useOpenAi -> if (baseUrl.contains("/audio/speech")) baseUrl else "$baseUrl/v1/audio/speech"
+                          baseUrl.endsWith("/tts") -> baseUrl
+                          else -> "$baseUrl/tts"
+                      }
+                      val conn = URL(endpoint).openConnection() as HttpURLConnection
+                      conn.requestMethod = "POST"
+                      conn.connectTimeout = 9000
+                      conn.readTimeout = 28000
+                      conn.doOutput = true
+                      conn.setRequestProperty("Content-Type", "application/json")
+                      if (key.isNotBlank()) conn.setRequestProperty("Authorization", "Bearer $key")
+
+                      val body = if (useOpenAi) {
+                          JSONObject()
+                              .put("model", "tts-1")
+                              .put("input", text)
+                              .put("voice", voice)
+                              .put("speed", speed.toDouble())
+                              .put("response_format", "mp3")
+                      } else {
+                          JSONObject()
+                              .put("text", text)
+                              .put("voice", voice)
+                              .put("speed", speed.toDouble())
+                              .put("pitch", pitch.toDouble())
+                      }
+                      conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+
+                      val code = conn.responseCode
+                      if (code in 200..299) {
+                          val bytes = conn.inputStream.use { it.readBytes() }
+                          if (bytes.size > 150) return bytes
+                      }
+                      LogStore.log("TTS", "API HTTP $code ($endpoint)")
+                      null
+                  } catch (e: Throwable) {
+                      LogStore.log("TTS", "API err: ${e.message}")
+                      null
+                  }
+              }
+
+              fun fetchVoices(baseUrl: String, key: String): List<String> {
+                  if (baseUrl.isBlank()) return emptyList()
+                  val root = baseUrl.replace("/v1/audio/speech", "").replace("/tts", "").trimEnd('/')
+                  return try {
+                      val conn = URL("$root/voices").openConnection() as HttpURLConnection
+                      conn.connectTimeout = 8000
+                      conn.readTimeout = 10000
+                      if (key.isNotBlank()) conn.setRequestProperty("Authorization", "Bearer $key")
+                      if (conn.responseCode !in 200..299) return emptyList()
+                      val raw = conn.inputStream.bufferedReader().use { it.readText() }.trim()
+                      val arr: JSONArray = if (raw.startsWith("[")) JSONArray(raw) else JSONObject(raw).optJSONArray("voices") ?: JSONArray()
+                      val out = mutableListOf<String>()
+                      for (i in 0 until arr.length()) {
+                          val item = arr.get(i)
+                          if (item is JSONObject) out.add(item.optString("id", item.optString("name", "")))
+                          else out.add(item.toString())
+                      }
+                      out.filter { it.isNotBlank() }
+                  } catch (e: Exception) {
+                      LogStore.log("TTS", "fetchVoices err: ${e.message}")
+                      emptyList()
+                  }
+              }
+
+              fun precacheBossLines(onDone: (Int) -> Unit) {
+                  worker.execute {
+                      val url = Prefs.ttsUrl(ctx)
+                      if (url.isBlank()) { main.post { onDone(0) }; return@execute }
+                      var ok = 0
+                      val key = Prefs.ttsKey(ctx)
+                      val voice = Prefs.ttsVoice(ctx)
+                      val mode = Prefs.ttsMode(ctx)
+                      val sp = Prefs.ttsSpeed(ctx)
+                      val pi = Prefs.ttsPitch(ctx)
+                      for (line in BossLines.allCacheable()) {
+                          val f = cacheFile(line, url, voice, sp, pi)
+                          if (f.exists() && f.length() > 150) { ok++; continue }
+                          val bytes = downloadFromApi(url, key, voice, mode, sp, pi, line)
+                          if (bytes != null) { f.writeBytes(bytes); ok++ }
+                      }
+                      main.post { onDone(ok) }
+                  }
+              }
+
+              fun speak(text: String, turnId: Long, onDone: (Long) -> Unit) {
+                  activeTurn = turnId
+                  val fired = AtomicBoolean(false)
+                  fun doneOnce() {
+                      if (activeTurn != turnId) return
+                      if (fired.compareAndSet(false, true)) main.post { onDone(turnId) }
+                  }
+
+                  stopPlaybackOnly()
+                  val primaryUrl = Prefs.ttsUrl(ctx)
+                  val backupUrl = Prefs.ttsBackupUrl(ctx)
+                  val voice = Prefs.ttsVoice(ctx)
+                  val speed = Prefs.ttsSpeed(ctx)
+                  val pitch = Prefs.ttsPitch(ctx)
+                  val key = Prefs.ttsKey(ctx)
+                  val mode = Prefs.ttsMode(ctx)
+
+                  if (primaryUrl.isBlank() && backupUrl.isBlank()) {
+                      speakAndroidFallback(text, turnId, ::doneOnce)
+                      return
+                  }
+
+                  worker.execute {
+                      var file: File? = null
+                      if (primaryUrl.isNotBlank()) {
+                          val cf = cacheFile(text, primaryUrl, voice, speed, pitch)
+                          if (cf.exists() && cf.length() > 150) {
+                              file = cf
+                          } else {
+                              val bytes = downloadFromApi(primaryUrl, key, voice, mode, speed, pitch, text)
+                              if (bytes != null) { cf.writeBytes(bytes); file = cf }
+                          }
+                      }
+                      if (file == null && backupUrl.isNotBlank()) {
+                          val cf = cacheFile(text, backupUrl, voice, speed, pitch)
+                          if (cf.exists() && cf.length() > 150) {
+                              file = cf
+                          } else {
+                              val bytes = downloadFromApi(backupUrl, key, voice, mode, speed, pitch, text)
+                              if (bytes != null) { cf.writeBytes(bytes); file = cf }
+                          }
+                      }
+                      if (activeTurn != turnId) return@execute
+                      if (file != null) {
+                          val playFile = file
+                          main.post { playFile(playFile, turnId, ::doneOnce) }
+                      } else {
+                          main.post { speakAndroidFallback(text, turnId, ::doneOnce) }
+                      }
+                  }
+              }
+
+              private fun playFile(file: File, turnId: Long, doneOnce: () -> Unit) {
+                  if (activeTurn != turnId) return
+                  try {
+                      val mp = MediaPlayer()
+                      mp.setAudioAttributes(
+                          AudioAttributes.Builder()
+                              .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                              .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                              .build()
+                      )
+                      mp.setDataSource(file.absolutePath)
+                      mp.setOnCompletionListener {
+                          try { it.release() } catch (e: Exception) {}
+                          if (player === it) player = null
+                          doneOnce()
+                      }
+                      mp.setOnErrorListener { m, _, _ ->
+                          try { m.release() } catch (e: Exception) {}
+                          if (player === m) player = null
+                          doneOnce()
+                          true
+                      }
+                      mp.prepare()
+                      player = mp
+                      mp.start()
+                  } catch (e: Exception) {
+                      LogStore.log("TTS", "play err: ${e.message}")
+                      doneOnce()
+                  }
+              }
+
+              private fun speakAndroidFallback(text: String, turnId: Long, doneOnce: () -> Unit) {
+                  if (activeTurn != turnId || !ttsReady) {
+                      main.postDelayed({ doneOnce() }, 1200)
+                      return
+                  }
+                  tts?.setPitch(Prefs.fallbackPitch(ctx))
+                  tts?.setSpeechRate(Prefs.fallbackRate(ctx))
+                  val uid = "suhani_$turnId"
+                  tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                      override fun onStart(utteranceId: String?) {}
+                      override fun onDone(utteranceId: String?) { if (utteranceId == uid) doneOnce() }
+                      @Deprecated("Deprecated in Java")
+                      override fun onError(utteranceId: String?) { if (utteranceId == uid) doneOnce() }
+                  })
+                  tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, uid)
+                  main.postDelayed({ if (activeTurn == turnId) doneOnce() }, 16000)
+              }
+
+              private fun stopPlaybackOnly() {
+                  try { player?.stop() } catch (e: Exception) {}
+                  try { player?.release() } catch (e: Exception) {}
+                  player = null
+                  try { tts?.stop() } catch (e: Exception) {}
+              }
+
+              fun stop() {
+                  activeTurn++
+                  main.post { stopPlaybackOnly() }
+              }
+
+              fun shutdown() {
+                  stop()
+                  try { tts?.shutdown() } catch (e: Exception) {}
+                  worker.shutdownNow()
+              }
+          }
+          SUHANI_EOF
+
+          cat > "app/src/main/java/com/suhani/assistant/OrbOverlayView.kt" <<'SUHANI_EOF'
+          package com.suhani.assistant
+
+          import android.content.Context
+          import android.graphics.Canvas
+          import android.graphics.Color
+          import android.graphics.Paint
+          import android.graphics.Path
+          import android.graphics.RadialGradient
+          import android.graphics.RectF
+          import android.graphics.Shader
+          import android.view.View
+          import kotlin.math.PI
+          import kotlin.math.cos
+          import kotlin.math.sin
+
+          class OrbOverlayView(ctx: Context) : View(ctx) {
+              companion object {
+                  const val MODE_LISTEN = 1
+                  const val MODE_THINK = 2
+                  const val MODE_ACT = 3
+                  const val MODE_SPEAK = 4
+                  const val MODE_ERROR = 5
+              }
+
+              private val dp = resources.displayMetrics.density
+              private var mode = MODE_LISTEN
+              private var phase = 0f
+              private var targetAmp = 0.2f
+              private var curAmp = 0.2f
+              private var animating = false
+
+              private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+              private val corePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xE60B0918.toInt() }
+              private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                  style = Paint.Style.STROKE
+                  strokeWidth = 2f * dp
+              }
+              private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                  style = Paint.Style.STROKE
+                  strokeWidth = 2.4f * dp
+              }
+              private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                  style = Paint.Style.STROKE
+                  strokeCap = Paint.Cap.ROUND
+                  strokeWidth = 3.2f * dp
+              }
+              private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                  strokeCap = Paint.Cap.ROUND
+                  strokeWidth = 3.6f * dp
+              }
+              private val ringPath = Path()
+              private val arcRect = RectF()
+
+              private fun palette(): Pair<Int, Int> = when (mode) {
+                  MODE_THINK -> 0xFFFFB300.toInt() to 0xFFFF6D00.toInt()
+                  MODE_ACT -> 0xFF00E676.toInt() to 0xFF00BFA5.toInt()
+                  MODE_SPEAK -> 0xFFFF4081.toInt() to 0xFF1DE9B6.toInt()
+                  MODE_ERROR -> 0xFFFF5252.toInt() to 0xFFFF1744.toInt()
+                  else -> 0xFF7C4DFF.toInt() to 0xFF00E5FF.toInt()
+              }
+
+              fun setMode(newMode: Int) {
+                  mode = newMode
+                  if (!animating) {
+                      animating = true
+                      postInvalidateOnAnimation()
+                  }
+              }
+
+              fun setAmplitude(norm: Float) {
+                  targetAmp = norm.coerceIn(0.08f, 1.0f)
+              }
+
+              fun stopAnim() {
+                  animating = false
+              }
+
+              override fun onDetachedFromWindow() {
+                  animating = false
+                  super.onDetachedFromWindow()
+              }
+
+              override fun onDraw(canvas: Canvas) {
+                  val cx = width / 2f
+                  val cy = height / 2f
+                  val minDim = width.coerceAtMost(height).toFloat()
+                  val baseR = minDim * 0.28f
+                  val (c1, c2) = palette()
+
+                  phase += if (mode == MODE_THINK || mode == MODE_ACT) 0.14f else 0.10f
+                  val autoWave = if (mode == MODE_SPEAK) (0.45f + 0.35f * sin(phase * 1.4f))
+                  else if (mode == MODE_THINK) 0.38f
+                  else targetAmp
+                  curAmp += (autoWave - curAmp) * 0.22f
+
+                  // Outer soft glow
+                  val glowR = baseR * (1.55f + curAmp * 0.35f)
+                  glowPaint.shader = RadialGradient(
+                      cx, cy, glowR,
+                      Color.argb(125, Color.red(c1), Color.green(c1), Color.blue(c1)),
+                      Color.TRANSPARENT,
+                      Shader.TileMode.CLAMP
+                  )
+                  canvas.drawCircle(cx, cy, glowR, glowPaint)
+
+                  // Two flowing organic sine wave rings
+                  for (layer in 0..1) {
+                      ringPath.reset()
+                      val ringColor = if (layer == 0) c1 else c2
+                      ringPaint.color = Color.argb(if (layer == 0) 220 else 160, Color.red(ringColor), Color.green(ringColor), Color.blue(ringColor))
+                      val rBase = baseR * (1.16f + layer * 0.12f)
+                      val freq = if (layer == 0) 4.0 else 6.0
+                      val dir = if (layer == 0) 1f else -1.2f
+                      val ampPx = (3.5f + curAmp * 8.5f) * dp
+                      val steps = 64
+                      for (i in 0..steps) {
+                          val a = (i.toFloat() / steps) * (2.0 * PI)
+                          val wobble = sin(a * freq + phase * dir).toFloat() * ampPx
+                          val r = rBase + wobble
+                          val x = cx + cos(a).toFloat() * r
+                          val y = cy + sin(a).toFloat() * r
+                          if (i == 0) ringPath.moveTo(x, y) else ringPath.lineTo(x, y)
+                      }
+                      ringPath.close()
+                      canvas.drawPath(ringPath, ringPaint)
+                  }
+
+                  // Rotating arc for Think / Act
+                  if (mode == MODE_THINK || mode == MODE_ACT) {
+                      val ar = baseR * 1.42f
+                      arcRect.set(cx - ar, cy - ar, cx + ar, cy + ar)
+                      arcPaint.color = c2
+                      val sweepStart = (phase * 70f) % 360f
+                      canvas.drawArc(arcRect, sweepStart, 100f, false, arcPaint)
+                      canvas.drawArc(arcRect, sweepStart + 180f, 70f, false, arcPaint)
+                  }
+
+                  // Core dark glass orb
+                  canvas.drawCircle(cx, cy, baseR, corePaint)
+                  borderPaint.color = c2
+                  canvas.drawCircle(cx, cy, baseR, borderPaint)
+
+                  // Center flowing vertical wave bars
+                  val barCount = 5
+                  val spacing = baseR * 0.30f
+                  val startX = cx - (barCount - 1) * spacing / 2f
+                  for (i in 0 until barCount) {
+                      val weight = if (i == 2) 1.0f else if (i == 1 || i == 3) 0.78f else 0.55f
+                      val wave = (0.35f + 0.65f * kotlin.math.abs(sin(phase * 1.3f + i * 0.9f)))
+                      val halfH = baseR * (0.14f + 0.44f * curAmp * wave * weight)
+                      barPaint.color = if (i % 2 == 0) c2 else c1
+                      val x = startX + i * spacing
+                      canvas.drawLine(x, cy - halfH, x, cy + halfH, barPaint)
+                  }
+
+                  if (animating) postInvalidateOnAnimation()
+              }
+          }
+          SUHANI_EOF
+
+          cat > "app/src/main/java/com/suhani/assistant/WakeActivity.kt" <<'SUHANI_EOF'
+          package com.suhani.assistant
+
+          import android.app.Activity
+          import android.content.Context
+          import android.content.Intent
+          import android.os.Build
+          import android.os.Bundle
+          import android.os.Handler
+          import android.os.Looper
+          import android.view.WindowManager
+
+          class WakeActivity : Activity() {
+              companion object {
+                  fun wake(ctx: Context) {
+                      try {
+                          val i = Intent(ctx, WakeActivity::class.java)
+                              .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                          ctx.startActivity(i)
+                      } catch (e: Exception) {
+                          LogStore.log("WAKE", "err: ${e.message}")
+                      }
+                  }
+              }
+
+              @Suppress("DEPRECATION")
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  if (Build.VERSION.SDK_INT >= 27) {
+                      setShowWhenLocked(true)
+                      setTurnScreenOn(true)
+                  } else {
+                      window.addFlags(
+                          WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                              WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
+                              WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                      )
+                  }
+                  Handler(Looper.getMainLooper()).postDelayed({ finish() }, 450)
+              }
+          }
+          SUHANI_EOF
+
+          cat > "app/src/main/java/com/suhani/assistant/SuhaniAccessibilityService.kt" <<'SUHANI_EOF'
+          package com.suhani.assistant
+
+          import android.accessibilityservice.AccessibilityService
+          import android.accessibilityservice.GestureDescription
+          import android.content.Context
+          import android.graphics.Color
+          import android.graphics.Path
+          import android.graphics.PixelFormat
+          import android.graphics.Rect
+          import android.graphics.drawable.GradientDrawable
+          import android.os.Build
+          import android.os.Bundle
+          import android.os.Handler
+          import android.os.Looper
+          import android.view.Gravity
+          import android.view.View
+          import android.view.WindowManager
+          import android.view.accessibility.AccessibilityEvent
+          import android.view.accessibility.AccessibilityNodeInfo
+          import android.widget.LinearLayout
+          import android.widget.TextView
+
+          class SuhaniAccessibilityService : AccessibilityService() {
+              companion object {
+                  @Volatile var instance: SuhaniAccessibilityService? = null
+              }
+
+              private val main = Handler(Looper.getMainLooper())
+              private var wm: WindowManager? = null
+              private var container: LinearLayout? = null
+              private var orbView: OrbOverlayView? = null
+              private var captionView: TextView? = null
+              private var lp: WindowManager.LayoutParams? = null
+
+              private val watchdog = object : Runnable {
+                  override fun run() {
+                      if (Prefs.autoRun(this@SuhaniAccessibilityService) && SuhaniService.instance == null) {
+                          LogStore.log("WATCH", "restarting SuhaniService")
+                          SuhaniService.startSafe(this@SuhaniAccessibilityService)
+                      }
+                      main.postDelayed(this, 18000)
+                  }
+              }
+
+              override fun onServiceConnected() {
+                  super.onServiceConnected()
+                  instance = this
+                  wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+                  main.postDelayed(watchdog, 5000)
+                  LogStore.log("ACC", "connected")
+              }
+
+              override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
+              override fun onInterrupt() {}
+
+              override fun onDestroy() {
+                  main.removeCallbacks(watchdog)
+                  hideOrb()
+                  instance = null
+                  super.onDestroy()
+              }
+
+              private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+              fun showOrb(mode: Int, caption: String) {
+                  main.post {
+                      if (container == null) {
+                          val root = LinearLayout(this)
+                          root.orientation = LinearLayout.VERTICAL
+                          root.gravity = Gravity.CENTER_HORIZONTAL
+
+                          val orbSize = dp(Prefs.orbSizeDp(this))
+                          val orb = OrbOverlayView(this)
+                          orb.layoutParams = LinearLayout.LayoutParams(orbSize, orbSize)
+                          orb.setOnClickListener { SuhaniService.onOrbTapped() }
+                          root.addView(orb)
+
+                          val capRow = LinearLayout(this)
+                          capRow.orientation = LinearLayout.HORIZONTAL
+                          capRow.gravity = Gravity.CENTER_VERTICAL
+                          val pillBg = GradientDrawable().apply {
+                              cornerRadius = dp(22).toFloat()
+                              setColor(0xDD0C0A18.toInt())
+                              setStroke(dp(1), 0x887C4DFF.toInt())
+                          }
+                          capRow.background = pillBg
+                          capRow.setPadding(dp(14), dp(7), dp(10), dp(7))
+                          val capLp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                          capLp.topMargin = dp(8)
+                          capRow.layoutParams = capLp
+
+                          val tv = TextView(this)
+                          tv.setTextColor(Color.WHITE)
+                          tv.textSize = 13f
+                          tv.maxWidth = (resources.displayMetrics.widthPixels * 0.72f).toInt()
+                          tv.text = caption
+                          capRow.addView(tv)
+
+                          val close = TextView(this)
+                          close.text = "  ✕"
+                          close.textSize = 14f
+                          close.setTextColor(0xFFFF8A80.toInt())
+                          close.setPadding(dp(6), dp(2), dp(4), dp(2))
+                          close.setOnClickListener { SuhaniService.cancelCurrent() }
+                          capRow.addView(close)
+
+                          root.addView(capRow)
+
+                          val pos = Prefs.orbPosition(this)
+                          val grav = when (pos) {
+                              "bottom" -> Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                              "top" -> Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                              else -> Gravity.CENTER
+                          }
+                          val yOff = if (pos == "bottom") dp(95) else if (pos == "top") dp(70) else 0
+
+                          val params = WindowManager.LayoutParams(
+                              WindowManager.LayoutParams.WRAP_CONTENT,
+                              WindowManager.LayoutParams.WRAP_CONTENT,
+                              WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                              WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                              PixelFormat.TRANSLUCENT
+                          )
+                          params.gravity = grav
+                          params.y = yOff
+                          try {
+                              wm?.addView(root, params)
+                              container = root
+                              orbView = orb
+                              captionView = tv
+                              lp = params
+                          } catch (e: Exception) {
+                              LogStore.log("ORB", "add err: ${e.message}")
+                              return@post
+                          }
+                      }
+                      orbView?.setMode(mode)
+                      if (caption.isNotBlank()) {
+                          captionView?.text = caption
+                          captionView?.visibility = View.VISIBLE
+                      }
+                  }
+              }
+
+              fun updateAmplitude(norm: Float) {
+                  orbView?.setAmplitude(norm)
+              }
+
+              fun hideOrb() {
+                  main.post {
+                      orbView?.stopAnim()
+                      container?.let {
+                          try { wm?.removeView(it) } catch (e: Exception) {}
+                      }
+                      container = null
+                      orbView = null
+                      captionView = null
+                      lp = null
+                  }
+              }
+
+              private fun withClickThrough(action: () -> Unit) {
+                  val c = container
+                  val p = lp
+                  if (c == null || p == null) { action(); return }
+                  main.post {
+                      p.flags = p.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                      c.alpha = 0.25f
+                      try { wm?.updateViewLayout(c, p) } catch (e: Exception) {}
+                  }
+                  Thread.sleep(70)
+                  action()
+                  Thread.sleep(120)
+                  main.post {
+                      p.flags = p.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+                      c.alpha = 1.0f
+                      try { wm?.updateViewLayout(c, p) } catch (e: Exception) {}
+                  }
+              }
+
+              fun navigate(kind: String): Boolean = when (kind) {
+                  "BACK" -> performGlobalAction(GLOBAL_ACTION_BACK)
+                  "HOME" -> performGlobalAction(GLOBAL_ACTION_HOME)
+                  "RECENTS" -> performGlobalAction(GLOBAL_ACTION_RECENTS)
+                  "NOTIF" -> performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
+                  "QUICK" -> performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
+                  "SCREENSHOT" -> if (Build.VERSION.SDK_INT >= 28) performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT) else false
+                  "LOCK" -> if (Build.VERSION.SDK_INT >= 28) performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN) else false
+                  else -> false
+              }
+
+              private fun swipe(x1: Float, y1: Float, x2: Float, y2: Float, duration: Long) {
+                  val path = Path().apply { moveTo(x1, y1); lineTo(x2, y2) }
+                  val g = GestureDescription.Builder()
+                      .addStroke(GestureDescription.StrokeDescription(path, 0, duration))
+                      .build()
+                  dispatchGesture(g, null, null)
+              }
+
+              fun scroll(up: Boolean) {
+                  withClickThrough {
+                      val w = resources.displayMetrics.widthPixels.toFloat()
+                      val h = resources.displayMetrics.heightPixels.toFloat()
+                      if (up) swipe(w / 2, h * 0.30f, w / 2, h * 0.72f, 340)
+                      else swipe(w / 2, h * 0.72f, w / 2, h * 0.30f, 340)
+                  }
+              }
+
+              fun swipeUnlock() {
+                  main.postDelayed({
+                      val w = resources.displayMetrics.widthPixels.toFloat()
+                      val h = resources.displayMetrics.heightPixels.toFloat()
+                      swipe(w / 2, h * 0.88f, w / 2, h * 0.25f, 350)
+                  }, 500)
+              }
+
+              fun tapRect(rect: Rect) {
+                  val x = rect.exactCenterX()
+                  val y = rect.exactCenterY()
+                  withClickThrough {
+                      val path = Path().apply { moveTo(x, y) }
+                      val g = GestureDescription.Builder()
+                          .addStroke(GestureDescription.StrokeDescription(path, 0, 55))
+                          .build()
+                      dispatchGesture(g, null, null)
+                  }
+              }
+
+              fun tapByText(text: String): Boolean {
+                  val root = rootInActiveWindow ?: return false
+                  val q = text.lowercase()
+                  val queue = ArrayDeque<AccessibilityNodeInfo>()
+                  queue.add(root)
+                  while (queue.isNotEmpty()) {
+                      val n = queue.removeFirst()
+                      val t = n.text?.toString()?.lowercase()
+                      val d = n.contentDescription?.toString()?.lowercase()
+                      if ((t != null && t.contains(q)) || (d != null && d.contains(q))) {
+                          var target: AccessibilityNodeInfo? = n
+                          while (target != null && !target.isClickable) target = target.parent
+                          if (target != null && target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
+                          val r = Rect()
+                          n.getBoundsInScreen(r)
+                          if (r.width() > 4 && r.height() > 4) { tapRect(r); return true }
+                      }
+                      for (i in 0 until n.childCount) n.getChild(i)?.let { queue.add(it) }
+                  }
+                  return false
+              }
+
+              fun typeText(text: String): Boolean {
+                  val root = rootInActiveWindow ?: return false
+                  var target: AccessibilityNodeInfo? = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+                  if (target == null) {
+                      val queue = ArrayDeque<AccessibilityNodeInfo>()
+                      queue.add(root)
+                      while (queue.isNotEmpty() && target == null) {
+                          val n = queue.removeFirst()
+                          if (n.isEditable) target = n
+                          for (i in 0 until n.childCount) n.getChild(i)?.let { queue.add(it) }
+                      }
+                  }
+                  val node = target ?: return false
+                  val args = Bundle().apply {
+                      putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
+                  }
+                  return node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+              }
+          }
+          SUHANI_EOF
+
+          cat > "app/src/main/java/com/suhani/assistant/BootReceiver.kt" <<'SUHANI_EOF'
+          package com.suhani.assistant
+
+          import android.content.BroadcastReceiver
+          import android.content.Context
+          import android.content.Intent
+
+          class BootReceiver : BroadcastReceiver() {
+              override fun onReceive(context: Context, intent: Intent?) {
+                  if (Prefs.autoRun(context)) {
+                      LogStore.log("BOOT", "auto-starting service (${intent?.action})")
+                      SuhaniService.startSafe(context)
+                  }
+              }
+          }
+          SUHANI_EOF
+
+          cat > "app/src/main/java/com/suhani/assistant/SuhaniService.kt" <<'SUHANI_EOF'
+          package com.suhani.assistant
+
+          import android.app.Notification
+          import android.app.NotificationChannel
+          import android.app.NotificationManager
+          import android.app.PendingIntent
+          import android.app.Service
+          import android.content.Context
+          import android.content.Intent
+          import android.content.pm.ServiceInfo
+          import android.media.AudioManager
+          import android.os.Build
+          import android.os.Bundle
+          import android.os.Handler
+          import android.os.IBinder
+          import android.os.Looper
+          import android.os.PowerManager
+          import android.os.VibrationEffect
+          import android.os.Vibrator
+          import android.speech.RecognitionListener
+          import android.speech.RecognizerIntent
+          import android.speech.SpeechRecognizer
+          import java.util.concurrent.Executors
+          import java.util.concurrent.atomic.AtomicLong
+
+          class SuhaniService : Service(), RecognitionListener {
+              companion object {
+                  const val ACTION_PAUSE = "com.suhani.assistant.PAUSE"
+                  const val ACTION_RESUME = "com.suhani.assistant.RESUME"
+                  const val ACTION_STOP = "com.suhani.assistant.STOP"
+                  const val ACTION_TRIGGER = "com.suhani.assistant.TRIGGER"
+                  private const val CHANNEL = "suhani_online"
+                  private const val NOTIF_ID = 101
+
+                  @Volatile var status: String = "बंद"
+                  @Volatile var lastReply: String = ""
+                  @Volatile var instance: SuhaniService? = null
+
+                  fun startSafe(c: Context) {
+                      try {
+                          c.startForegroundService(Intent(c, SuhaniService::class.java))
+                      } catch (e: Exception) {
+                          LogStore.log("SVC", "startSafe err: ${e.message}")
+                      }
+                  }
+
+                  fun stop(c: Context) {
+                      Prefs.setAutoRun(c, false)
+                      c.stopService(Intent(c, SuhaniService::class.java))
+                  }
+
+                  fun triggerNow() {
+                      instance?.activateCommandWindow(withGreeting = false)
+                  }
+
+                  fun onOrbTapped() {
+                      val s = instance ?: return
+                      if (s.state == ST_SPEAKING || s.state == ST_THINKING) cancelCurrent()
+                      else s.activateCommandWindow(withGreeting = false)
+                  }
+
+                  fun cancelCurrent() {
+                      instance?.cancelTurn()
+                  }
+              }
+
+              private val ST_SLEEP = 0
+              private val ST_ACTIVE = 1
+              private val ST_THINKING = 2
+              private val ST_SPEAKING = 3
+              private val ST_PAUSED = 4
+
+              private val main = Handler(Looper.getMainLooper())
+              private val worker = Executors.newSingleThreadExecutor()
+              private val turnCounter = AtomicLong(0)
+
+              private var sr: SpeechRecognizer? = null
+              private var voice: VoiceEngine? = null
+              private var audioManager: AudioManager? = null
+              private var wakeLock: PowerManager.WakeLock? = null
+
+              @Volatile private var state = ST_SLEEP
+              @Volatile private var listening = false
+              @Volatile private var currentTurnId = 0L
+              @Volatile private var pendingConfirm: (() -> String)? = null
+              @Volatile private var cancelled = false
+
+              private var sleepTimer: Runnable? = null
+              private var restartRunnable: Runnable? = null
+              private var prevSysVol: Int? = null
+
+              private val callMonitor = object : Runnable {
+                  override fun run() {
+                      val inCall = audioManager?.mode?.let {
+                          it == AudioManager.MODE_IN_CALL || it == AudioManager.MODE_IN_COMMUNICATION || it == AudioManager.MODE_RINGTONE
+                      } ?: false
+                      if (inCall && state != ST_PAUSED) {
+                          pauseListening("कॉल चालू है — माइक रुका हुआ")
+                      } else if (!inCall && state == ST_PAUSED && status.contains("कॉल")) {
+                          resumeListening()
+                      }
+                      main.postDelayed(this, 1000)
+                  }
+              }
+
+              override fun onCreate() {
+                  super.onCreate()
+                  instance = this
+                  Prefs.setAutoRun(this, true)
+                  audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                  val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                  wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "suhani:cpu").apply { setReferenceCounted(false) }
+                  startAsForeground("सुहानी सुन रही है", "बोलो: \"हे सुहानी\" या \"हे माया\"")
+                  voice = VoiceEngine(this)
+                  status = "ऑनलाइन वेक-वर्ड सुन रही हूँ…"
+                  LogStore.log("SVC", "started online listener")
+                  main.postDelayed(callMonitor, 1500)
+                  scheduleListen(400)
+              }
+
+              override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+                  when (intent?.action) {
+                      ACTION_PAUSE -> pauseListening("पॉज़ — दोबारा चालू करने के लिए Resume दबाओ")
+                      ACTION_RESUME -> resumeListening()
+                      ACTION_STOP -> { stop(this); stopSelf() }
+                      ACTION_TRIGGER -> activateCommandWindow(withGreeting = false)
+                  }
+                  return START_STICKY
+              }
+
+              override fun onBind(intent: Intent?): IBinder? = null
+
+              override fun onDestroy() {
+                  main.removeCallbacksAndMessages(null)
+                  restoreBeepVolume()
+                  destroySr()
+                  voice?.shutdown()
+                  worker.shutdownNow()
+                  SuhaniAccessibilityService.instance?.hideOrb()
+                  try { wakeLock?.release() } catch (e: Exception) {}
+                  instance = null
+                  status = "बंद"
+                  super.onDestroy()
+              }
+
+              private fun startAsForeground(title: String, body: String) {
+                  val nm = getSystemService(NotificationManager::class.java)
+                  nm.createNotificationChannel(NotificationChannel(CHANNEL, "Suhani", NotificationManager.IMPORTANCE_LOW))
+                  val openPi = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+                  val pausePi = PendingIntent.getService(this, 1, Intent(this, SuhaniService::class.java).setAction(ACTION_PAUSE), PendingIntent.FLAG_IMMUTABLE)
+                  val resumePi = PendingIntent.getService(this, 2, Intent(this, SuhaniService::class.java).setAction(ACTION_RESUME), PendingIntent.FLAG_IMMUTABLE)
+                  val stopPi = PendingIntent.getService(this, 3, Intent(this, SuhaniService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
+
+                  val n = Notification.Builder(this, CHANNEL)
+                      .setContentTitle(title)
+                      .setContentText(body)
+                      .setSmallIcon(R.drawable.ic_notif)
+                      .setContentIntent(openPi)
+                      .setOngoing(true)
+                      .addAction(Notification.Action.Builder(null, "Pause", pausePi).build())
+                      .addAction(Notification.Action.Builder(null, "Resume", resumePi).build())
+                      .addAction(Notification.Action.Builder(null, "Stop", stopPi).build())
+                      .build()
+                  try {
+                      if (Build.VERSION.SDK_INT >= 30) {
+                          startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+                      } else {
+                          startForeground(NOTIF_ID, n)
+                      }
+                  } catch (e: Exception) {
+                      LogStore.log("SVC", "startForeground err: ${e.message}")
+                  }
+              }
+
+              private fun buzz() {
+                  try {
+                      val v = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+                      v.vibrate(VibrationEffect.createOneShot(45, VibrationEffect.DEFAULT_AMPLITUDE))
+                  } catch (e: Exception) {}
+              }
+
+              private fun muteBeepBriefly() {
+                  if (!Prefs.suppressBeep(this)) return
+                  val am = audioManager ?: return
+                  try {
+                      if (prevSysVol == null) prevSysVol = am.getStreamVolume(AudioManager.STREAM_SYSTEM)
+                      am.setStreamVolume(AudioManager.STREAM_SYSTEM, 0, 0)
+                  } catch (e: Exception) {}
+              }
+
+              private fun restoreBeepVolume() {
+                  val vol = prevSysVol ?: return
+                  prevSysVol = null
+                  try { audioManager?.setStreamVolume(AudioManager.STREAM_SYSTEM, vol, 0) } catch (e: Exception) {}
+              }
+
+              private fun ensureSr() {
+                  if (sr != null) return
+                  if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+                      status = "इस फ़ोन में Google Speech Recognition उपलब्ध नहीं है"
+                      LogStore.log("STT", "recognition unavailable")
+                      return
+                  }
+                  sr = SpeechRecognizer.createSpeechRecognizer(this).apply { setRecognitionListener(this@SuhaniService) }
+              }
+
+              private fun destroySr() {
+                  listening = false
+                  try { sr?.cancel() } catch (e: Exception) {}
+                  try { sr?.destroy() } catch (e: Exception) {}
+                  sr = null
+              }
+
+              private fun scheduleListen(delayMs: Long) {
+                  restartRunnable?.let { main.removeCallbacks(it) }
+                  if (state == ST_PAUSED || state == ST_THINKING || state == ST_SPEAKING) return
+                  val r = Runnable { startListeningNow() }
+                  restartRunnable = r
+                  main.postDelayed(r, delayMs)
+              }
+
+              private fun startListeningNow() {
+                  if (state == ST_PAUSED || state == ST_THINKING || state == ST_SPEAKING || listening) return
+                  try {
+                      ensureSr()
+                      val rec = sr ?: return
+                      muteBeepBriefly()
+                      val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                          putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                          putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+                          putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "hi-IN")
+                          putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                          putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                          putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1400L)
+                          putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1100L)
+                      }
+                      listening = true
+                      rec.startListening(intent)
+                      main.postDelayed({ restoreBeepVolume() }, 650)
+                  } catch (e: Exception) {
+                      listening = false
+                      restoreBeepVolume()
+                      LogStore.log("STT", "start err: ${e.message}")
+                      destroySr()
+                      scheduleListen(1800)
+                  }
+              }
+
+              private fun pauseListening(reason: String) {
+                  state = ST_PAUSED
+                  cancelSleepTimer()
+                  voice?.stop()
+                  destroySr()
+                  SuhaniAccessibilityService.instance?.hideOrb()
+                  status = reason
+              }
+
+              private fun resumeListening() {
+                  if (state != ST_PAUSED) return
+                  state = ST_SLEEP
+                  status = "ऑनलाइन वेक-वर्ड सुन रही हूँ…"
+                  scheduleListen(350)
+              }
+
+              private fun cancelSleepTimer() {
+                  sleepTimer?.let { main.removeCallbacks(it) }
+                  sleepTimer = null
+              }
+
+              private fun armSleepTimer(ms: Long = 10000L) {
+                  cancelSleepTimer()
+                  val r = Runnable {
+                      if (state == ST_ACTIVE && pendingConfirm == null) {
+                          state = ST_SLEEP
+                          status = "ऑनलाइन वेक-वर्ड सुन रही हूँ…"
+                          SuhaniAccessibilityService.instance?.hideOrb()
+                      } else if (state == ST_ACTIVE && pendingConfirm != null) {
+                          pendingConfirm = null
+                          state = ST_SLEEP
+                          SuhaniAccessibilityService.instance?.hideOrb()
+                      }
+                  }
+                  sleepTimer = r
+                  main.postDelayed(r, ms)
+              }
+
+              fun activateCommandWindow(withGreeting: Boolean) {
+                  main.post {
+                      cancelled = false
+                      currentTurnId = turnCounter.incrementAndGet()
+                      voice?.stop()
+                      WakeActivity.wake(this)
+                      buzz()
+                      state = ST_ACTIVE
+                      status = "कमांड सुन रही हूँ…"
+                      SuhaniAccessibilityService.instance?.showOrb(OrbOverlayView.MODE_LISTEN, "बोलिए बॉस…")
+                      if (withGreeting) {
+                          speakAndLoop(BossLines.wake(), keepActive = true, sleepAfter = false, stopAfter = false)
+                      } else {
+                          armSleepTimer(10000L)
+                          scheduleListen(200)
+                      }
+                  }
+              }
+
+              private fun cancelTurn() {
+                  main.post {
+                      cancelled = true
+                      pendingConfirm = null
+                      currentTurnId = turnCounter.incrementAndGet()
+                      voice?.stop()
+                      SuhaniAccessibilityService.instance?.showOrb(OrbOverlayView.MODE_ERROR, "कैंसल कर दिया बॉस")
+                      state = ST_SLEEP
+                      status = "कैंसल किया — फिर सुन रही हूँ"
+                      main.postDelayed({ SuhaniAccessibilityService.instance?.hideOrb() }, 900)
+                      scheduleListen(600)
+                  }
+              }
+
+              private fun processCommand(raw: String) {
+                  cancelSleepTimer()
+                  destroySr()
+                  cancelled = false
+                  val tid = turnCounter.incrementAndGet()
+                  currentTurnId = tid
+                  state = ST_THINKING
+                  try { wakeLock?.acquire(35000L) } catch (e: Exception) {}
+
+                  // Check if waiting for Yes/No confirmation
+                  val confirmFn = pendingConfirm
+                  if (confirmFn != null) {
+                      pendingConfirm = null
+                      when {
+                          CommandParser.isYes(raw) -> {
+                              SuhaniAccessibilityService.instance?.showOrb(OrbOverlayView.MODE_ACT, "कर रही हूँ बॉस…")
+                              worker.execute {
+                                  val msg = try { confirmFn() } catch (e: Exception) { BossLines.error(e.message) }
+                                  if (currentTurnId == tid) main.post { speakAndLoop("$msg । ${BossLines.done()}", keepActive = Prefs.continuousLoop(this), sleepAfter = false, stopAfter = false) }
+                              }
+                              return
+                          }
+                          CommandParser.isNo(raw) -> {
+                              speakAndLoop("ओके बॉस, कैंसल कर दिया।", keepActive = false, sleepAfter = false, stopAfter = false)
+                              return
+                          }
+                      }
+                  }
+
+                  status = "सोच रही हूँ: $raw"
+                  SuhaniAccessibilityService.instance?.showOrb(OrbOverlayView.MODE_THINK, raw)
+
+                  worker.execute {
+                      val res = try {
+                          Brain.process(
+                              this, raw,
+                              onStatus = { s -> SuhaniAccessibilityService.instance?.showOrb(OrbOverlayView.MODE_ACT, s) },
+                              isCancelled = { cancelled || currentTurnId != tid }
+                          )
+                      } catch (e: Throwable) {
+                          LogStore.log("BRAIN", "err: ${e.message}")
+                          RunResult(BossLines.error("कुछ गड़बड़ हो गई।"))
+                      }
+                      if (currentTurnId != tid) return@execute
+                      pendingConfirm = res.onConfirm
+                      val finalReply = if (res.onConfirm != null || res.sleepAfter || res.stopService || res.reply.contains("बॉस")) {
+                          res.reply
+                      } else {
+                          "${res.reply} । ${BossLines.done()}"
+                      }
+                      main.post {
+                          speakAndLoop(
+                              finalReply,
+                              keepActive = res.onConfirm != null || (Prefs.continuousLoop(this) && !res.sleepAfter && !res.stopService),
+                              sleepAfter = res.sleepAfter,
+                              stopAfter = res.stopService
+                          )
+                      }
+                  }
+              }
+
+              private fun speakAndLoop(text: String, keepActive: Boolean, sleepAfter: Boolean, stopAfter: Boolean) {
+                  val tid = turnCounter.incrementAndGet()
+                  currentTurnId = tid
+                  state = ST_SPEAKING
+                  lastReply = text
+                  destroySr()
+                  val orbMode = if (text.contains("एरर") || text.contains("दिक्कत")) OrbOverlayView.MODE_ERROR else OrbOverlayView.MODE_SPEAK
+                  SuhaniAccessibilityService.instance?.showOrb(orbMode, text)
+                  voice?.speak(text, tid) { doneId ->
+                      if (doneId != currentTurnId) return@speak
+                      try { wakeLock?.release() } catch (e: Exception) {}
+                      if (stopAfter) {
+                          SuhaniAccessibilityService.instance?.hideOrb()
+                          stop(this)
+                          stopSelf()
+                          return@speak
+                      }
+                      if (keepActive) {
+                          state = ST_ACTIVE
+                          status = "नेक्स्ट कमांड सुन रही हूँ…"
+                          SuhaniAccessibilityService.instance?.showOrb(OrbOverlayView.MODE_LISTEN, "नेक्स्ट कमांड बोलिए…")
+                          armSleepTimer(if (pendingConfirm != null) 12000L else 8500L)
+                          scheduleListen(260)
+                      } else {
+                          state = ST_SLEEP
+                          status = "ऑनलाइन वेक-वर्ड सुन रही हूँ…"
+                          SuhaniAccessibilityService.instance?.hideOrb()
+                          scheduleListen(400)
+                      }
+                  }
+              }
+
+              // ---- RecognitionListener ----
+              override fun onReadyForSpeech(params: Bundle?) {}
+              override fun onBeginningOfSpeech() {}
+              override fun onRmsChanged(rmsdB: Float) {
+                  if (state == ST_ACTIVE) {
+                      val norm = ((rmsdB + 2f) / 10f).coerceIn(0.08f, 1f)
+                      SuhaniAccessibilityService.instance?.updateAmplitude(norm)
+                  }
+              }
+              override fun onBufferReceived(buffer: ByteArray?) {}
+              override fun onEndOfSpeech() { listening = false }
+
+              override fun onError(error: Int) {
+                  listening = false
+                  if (state == ST_PAUSED || state == ST_THINKING || state == ST_SPEAKING) return
+                  val delay = when (error) {
+                      SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> 450L
+                      SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> { destroySr(); 1400L }
+                      SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> {
+                          status = "इंटरनेट का इंतज़ार कर रही हूँ…"
+                          3200L
+                      }
+                      SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
+                          status = "बॉस माइक परमिशन नहीं मिली"
+                          5000L
+                      }
+                      else -> { destroySr(); 1500L }
+                  }
+                  scheduleListen(delay)
+              }
+
+              override fun onPartialResults(partialResults: Bundle?) {
+                  val t = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim() ?: return
+                  if (t.isBlank()) return
+                  if (state == ST_ACTIVE) {
+                      SuhaniAccessibilityService.instance?.showOrb(OrbOverlayView.MODE_LISTEN, t)
+                      armSleepTimer(9000L)
+                  } else if (state == ST_SLEEP && Wake.split(t, Prefs.wakeWords(this)) != null) {
+                      SuhaniAccessibilityService.instance?.showOrb(OrbOverlayView.MODE_LISTEN, t)
+                  }
+              }
+
+              override fun onResults(results: Bundle?) {
+                  listening = false
+                  val t = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim() ?: ""
+                  if (t.isBlank()) {
+                      scheduleListen(400)
+                      return
+                  }
+                  if (state == ST_ACTIVE) {
+                      processCommand(t)
+                      return
+                  }
+                  if (state == ST_SLEEP) {
+                      val after = Wake.split(t, Prefs.wakeWords(this))
+                      if (after == null) {
+                          SuhaniAccessibilityService.instance?.hideOrb()
+                          scheduleListen(400)
+                      } else if (after.isBlank()) {
+                          activateCommandWindow(withGreeting = true)
+                      } else {
+                          WakeActivity.wake(this)
+                          buzz()
+                          processCommand(after)
+                      }
+                  }
+              }
+
+              override fun onEvent(eventType: Int, params: Bundle?) {}
+          }
+          SUHANI_EOF
+
+          cat > "app/src/main/java/com/suhani/assistant/MainActivity.kt" <<'SUHANI_EOF'
+          package com.suhani.assistant
+
+          import android.Manifest
+          import android.app.Activity
+          import android.app.AlertDialog
+          import android.app.NotificationManager
+          import android.content.ClipData
+          import android.content.ClipboardManager
+          import android.content.Context
+          import android.content.Intent
+          import android.content.pm.PackageManager
+          import android.graphics.Color
+          import android.graphics.drawable.GradientDrawable
+          import android.net.Uri
+          import android.os.Build
+          import android.os.Bundle
+          import android.os.Handler
+          import android.os.Looper
+          import android.os.PowerManager
+          import android.provider.Settings
+          import android.text.InputType
+          import android.view.Gravity
+          import android.view.View
+          import android.widget.Button
+          import android.widget.EditText
+          import android.widget.LinearLayout
+          import android.widget.ScrollView
+          import android.widget.SeekBar
+          import android.widget.Switch
+          import android.widget.TextView
+          import android.widget.Toast
+
+          class MainActivity : Activity() {
+              private val main = Handler(Looper.getMainLooper())
+              private lateinit var contentHost: LinearLayout
+              private lateinit var statusTv: TextView
+              private lateinit var permTv: TextView
+              private lateinit var logTv: TextView
+              private lateinit var notesTv: TextView
+              private var activeTab = 0
+              private val tabButtons = mutableListOf<Button>()
+
+              private val ticker = object : Runnable {
+                  override fun run() {
+                      if (::statusTv.isInitialized) {
+                          statusTv.text = "स्थिति: ${SuhaniService.status}\n" +
+                              if (SuhaniService.lastReply.isNotBlank()) "आख़िरी जवाब: ${SuhaniService.lastReply}" else "वेक-वर्ड बोलने पर बीच में ऑर्ब खुलेगा।"
+                      }
+                      if (::permTv.isInitialized) permTv.text = permissionSummary()
+                      if (activeTab == 3 && ::logTv.isInitialized) logTv.text = LogStore.dump().ifBlank { "अभी कोई लॉग नहीं है।" }
+                      main.postDelayed(this, 1100)
+                  }
+              }
+
+              private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+              private fun has(p: String) = checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+
+                  val root = LinearLayout(this)
+                  root.orientation = LinearLayout.VERTICAL
+                  root.setBackgroundColor(0xFF05050A.toInt())
+                  root.setPadding(dp(14), dp(26), dp(14), dp(12))
+
+                  root.addView(tv("Suhani AI", 28f, Color.WHITE, true))
+                  root.addView(tv("Online Voice Agent • Animated Orb • Multi-AI • Custom Cute TTS", 12f, 0xFF9C8CFF.toInt(), false))
+
+                  // Tab Bar
+                  val tabBar = LinearLayout(this)
+                  tabBar.orientation = LinearLayout.HORIZONTAL
+                  val tabLp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                  tabLp.setMargins(0, dp(12), 0, dp(10))
+                  tabBar.layoutParams = tabLp
+                  val names = listOf("होम", "कंट्रोल", "API/TTS", "लॉग्स")
+                  names.forEachIndexed { idx, name ->
+                      val b = Button(this)
+                      b.text = name
+                      b.isAllCaps = false
+                      b.textSize = 12f
+                      b.setTextColor(Color.WHITE)
+                      val lp = LinearLayout.LayoutParams(0, dp(38), 1f)
+                      lp.setMargins(dp(3), 0, dp(3), 0)
+                      b.layoutParams = lp
+                      b.setOnClickListener { switchTab(idx) }
+                      tabButtons.add(b)
+                      tabBar.addView(b)
+                  }
+                  root.addView(tabBar)
+
+                  val scroll = ScrollView(this)
+                  scroll.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+                  contentHost = LinearLayout(this)
+                  contentHost.orientation = LinearLayout.VERTICAL
+                  scroll.addView(contentHost)
+                  root.addView(scroll)
+
+                  setContentView(root)
+                  switchTab(0)
+              }
+
+              override fun onResume() {
+                  super.onResume()
+                  main.post(ticker)
+              }
+
+              override fun onPause() {
+                  main.removeCallbacks(ticker)
+                  super.onPause()
+              }
+
+              private fun switchTab(idx: Int) {
+                  activeTab = idx
+                  tabButtons.forEachIndexed { i, b ->
+                      b.background = box(if (i == idx) 0xFF7C4DFF.toInt() else 0xFF151324.toInt(), 0xFF2B254D.toInt(), 12)
+                  }
+                  contentHost.removeAllViews()
+                  when (idx) {
+                      0 -> buildHomeTab()
+                      1 -> buildControlTab()
+                      2 -> buildApiTab()
+                      else -> buildLogTab()
+                  }
+              }
+
+              private fun buildHomeTab() {
+                  val stCard = card()
+                  statusTv = tv("स्थिति: ${SuhaniService.status}", 14f, Color.WHITE, false)
+                  stCard.addView(statusTv)
+                  val row = LinearLayout(this)
+                  row.orientation = LinearLayout.HORIZONTAL
+                  row.setPadding(0, dp(10), 0, 0)
+                  row.addView(smallBtn("▶ चालू", 0xFF00C853.toInt()) {
+                      if (!has(Manifest.permission.RECORD_AUDIO)) {
+                          askRuntimePerms()
+                          toast("पहले माइक परमिशन दो")
+                      } else {
+                          SuhaniService.startSafe(this)
+                      }
+                  })
+                  row.addView(smallBtn("🎤 सुनो", 0xFF7C4DFF.toInt()) { SuhaniService.triggerNow() })
+                  row.addView(smallBtn("■ बंद", 0xFFD50000.toInt()) { SuhaniService.stop(this) })
+                  stCard.addView(row)
+                  contentHost.addView(stCard)
+
+                  val pCard = card()
+                  pCard.addView(tv("परमिशन चेकलिस्ट", 15f, 0xFF00E5FF.toInt(), true))
+                  permTv = tv(permissionSummary(), 12f, 0xFFC5C0E5.toInt(), false).apply { setPadding(0, dp(6), 0, dp(8)) }
+                  pCard.addView(permTv)
+                  pCard.addView(btn("सारी बेसिक परमिशन दो (Mic, Call, Contacts, SMS)") { askRuntimePerms() })
+                  pCard.addView(btn("Accessibility चालू करो (Orb + Screen Control)") { safeStart(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
+                  pCard.addView(btn("Notification Reader चालू करो (Read/Reply)") { safeStart(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) })
+                  pCard.addView(btn("Battery Unrestricted करो") {
+                      val req = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
+                      if (!safeStart(req)) safeStart(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                  })
+                  pCard.addView(btn("Write Settings चालू करो (Brightness/Rotate)") {
+                      safeStart(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:$packageName")))
+                  })
+                  pCard.addView(btn("DND / Silent Access चालू करो") { safeStart(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) })
+                  pCard.addView(btn("Overlay Fallback Permission (वैकल्पिक)") {
+                      safeStart(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                  })
+                  pCard.addView(tv("HyperOS/MIUI टिप: App Info → Allow restricted settings ON करें, फिर Accessibility और Autostart चालू करके Recents में ऐप लॉक कर दें।", 11f, 0xFF9C96BE.toInt(), false).apply { setPadding(0, dp(8), 0, 0) })
+                  contentHost.addView(pCard)
+
+                  val tCard = card()
+                  tCard.addView(tv("कमांड टेस्ट करो", 15f, 0xFF00E5FF.toInt(), true))
+                  val cmdIn = edit("जैसे: टॉर्च चालू / बैटरी बताओ / स्टडी मोड", "")
+                  tCard.addView(cmdIn)
+                  tCard.addView(btn("कमांड चलाओ") {
+                      val q = cmdIn.text.toString().trim()
+                      if (q.isNotBlank()) {
+                          Thread {
+                              val r = Brain.process(this, q, onStatus = {}, isCancelled = { false })
+                              main.post { toast(r.reply) }
+                          }.start()
+                      }
+                  })
+                  contentHost.addView(tCard)
+
+                  val nCard = card()
+                  nCard.addView(tv("सेव किए नोट्स", 15f, 0xFF00E5FF.toInt(), true))
+                  notesTv = tv(Prefs.getNotes(this).joinToString("\n• ", prefix = if (Prefs.getNotes(this).isEmpty()) "" else "• ").ifBlank { "अभी कोई नोट नहीं है।" }, 12f, Color.WHITE, false)
+                  nCard.addView(notesTv)
+                  nCard.addView(btn("नोट्स साफ़ करो") { Prefs.clearNotes(this); notesTv.text = "साफ़ हो गए।" })
+                  contentHost.addView(nCard)
+              }
+
+              private fun buildControlTab() {
+                  val c = card()
+                  c.addView(tv("वेक-वर्ड और ऑर्ब सेटिंग्स", 15f, 0xFF00E5FF.toInt(), true))
+                  c.addView(label("वेक-वर्ड्स (कॉमा से अलग करें)"))
+                  val wake = edit("हे सुहानी, सुहानी, हे माया", Prefs.wakeWords(this))
+                  c.addView(wake)
+
+                  c.addView(label("ऑर्ब पोज़िशन (center / bottom / top)"))
+                  val pos = edit("center", Prefs.orbPosition(this))
+                  c.addView(pos)
+
+                  c.addView(label("ऑर्ब साइज़ (${Prefs.orbSizeDp(this)} dp)"))
+                  var orbSizeVal = Prefs.orbSizeDp(this)
+                  val sb = SeekBar(this).apply {
+                      max = 70
+                      progress = (orbSizeVal - 58).coerceIn(0, 70)
+                      setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                          override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) { orbSizeVal = 58 + p }
+                          override fun onStartTrackingTouch(s: SeekBar?) {}
+                          override fun onStopTrackingTouch(s: SeekBar?) {}
+                      })
+                  }
+                  c.addView(sb)
+
+                  val swCont = sw("लगातार कमांड लूप (जवाब के बाद तुरंत फिर सुने)", Prefs.continuousLoop(this))
+                  val swConfirm = sw("कॉल और रिप्लाई से पहले हाँ/नहीं पूछे", Prefs.confirmActions(this))
+                  val swBeep = sw("STT स्टार्ट बीप कम करने की कोशिश करे", Prefs.suppressBeep(this))
+                  c.addView(swCont); c.addView(swConfirm); c.addView(swBeep)
+
+                  c.addView(label("Sensitive App Blacklist (पैकेज नाम, कॉमा से अलग)"))
+                  val black = editMulti(Prefs.blacklist(this))
+                  c.addView(black)
+
+                  c.addView(label("कॉन्टैक्ट निकनेम (पापा=9876543210 या मम्मी=Mom)"))
+                  val nicks = editMulti(Prefs.nicknames(this))
+                  c.addView(nicks)
+
+                  c.addView(label("कस्टम रूटीन (नाम=कमांड1;कमांड2;कमांड3)"))
+                  val routs = editMulti(Prefs.routinesRaw(this))
+                  c.addView(routs)
+
+                  c.addView(btn("कंट्रोल सेटिंग्स सेव करो") {
+                      val p = pos.text.toString().lowercase().trim().let { if (it == "bottom" || it == "top") it else "center" }
+                      Prefs.saveControls(this, wake.text.toString(), p, orbSizeVal, swCont.isChecked, swConfirm.isChecked, swBeep.isChecked, black.text.toString(), nicks.text.toString(), routs.text.toString())
+                      toast("कंट्रोल सेटिंग्स सेव हो गईं")
+                  })
+                  contentHost.addView(c)
+              }
+
+              private fun buildApiTab() {
+                  // 3 Brain Slots
+                  val bCard = card()
+                  bCard.addView(tv("AI ब्रेन (3-लेयर ऑटो बैकअप)", 15f, 0xFF00E5FF.toInt(), true))
+                  val b1Base = edit("Primary Base URL (Gemini)", Prefs.brainBase(this, 1))
+                  val b1Key = passEdit("Primary API Key", Prefs.brainKey(this, 1))
+                  val b1Mod = edit("Primary Model", Prefs.brainModel(this, 1))
+                  val b2Base = edit("Backup 1 Base URL (Groq)", Prefs.brainBase(this, 2))
+                  val b2Key = passEdit("Backup 1 API Key", Prefs.brainKey(this, 2))
+                  val b2Mod = edit("Backup 1 Model", Prefs.brainModel(this, 2))
+                  val b3Base = edit("Backup 2 Base URL (OpenRouter)", Prefs.brainBase(this, 3))
+                  val b3Key = passEdit("Backup 2 API Key", Prefs.brainKey(this, 3))
+                  val b3Mod = edit("Backup 2 Model", Prefs.brainModel(this, 3))
+
+                  bCard.addView(label("Slot 1 — Primary (Gemini)")); bCard.addView(b1Base); bCard.addView(b1Key); bCard.addView(b1Mod)
+                  bCard.addView(label("Slot 2 — Backup 1 (Groq)")); bCard.addView(b2Base); bCard.addView(b2Key); bCard.addView(b2Mod)
+                  bCard.addView(label("Slot 3 — Backup 2 (OpenRouter / Custom)")); bCard.addView(b3Base); bCard.addView(b3Key); bCard.addView(b3Mod)
+                  bCard.addView(btn("तीनों AI ब्रेन सेव करो") {
+                      Prefs.saveBrainSlot(this, 1, b1Base.text.toString(), b1Key.text.toString(), b1Mod.text.toString())
+                      Prefs.saveBrainSlot(this, 2, b2Base.text.toString(), b2Key.text.toString(), b2Mod.text.toString())
+                      Prefs.saveBrainSlot(this, 3, b3Base.text.toString(), b3Key.text.toString(), b3Mod.text.toString())
+                      toast("AI API सेटिंग्स सेव हो गईं")
+                  })
+                  contentHost.addView(bCard)
+
+                  // Cute Open-Source TTS API Slot
+                  val tCard = card()
+                  tCard.addView(tv("अलग क्यूट TTS API (Open-Source Server)", 15f, 0xFFFF4081.toInt(), true))
+                  tCard.addView(tv("यहाँ अपने Hugging Face Space / Colab TTS सर्वर का URL डालो (POST /tts या /v1/audio/speech)। खाली छोड़ने पर बैकअप Android TTS चलेगा।", 11f, 0xFFB0A8D8.toInt(), false))
+
+                  val tUrl = edit("TTS Server URL (जैसे https://.../tts)", Prefs.ttsUrl(this))
+                  val tKey = passEdit("TTS API Key (ऑप्शनल)", Prefs.ttsKey(this))
+                  val tVoice = edit("Voice Name (जैसे cute_hi_1)", Prefs.ttsVoice(this))
+                  val tMode = edit("Mode (auto / simple / openai)", Prefs.ttsMode(this))
+                  val tBackup = edit("Backup TTS Server URL (ऑप्शनल)", Prefs.ttsBackupUrl(this))
+                  val tSpeed = edit("Speed (0.6 - 1.6)", Prefs.ttsSpeed(this).toString())
+                  val tPitch = edit("Pitch (0.6 - 1.6)", Prefs.ttsPitch(this).toString())
+                  val fbPitch = edit("Android Fallback Pitch (जैसे 1.2)", Prefs.fallbackPitch(this).toString())
+                  val fbRate = edit("Android Fallback Rate (जैसे 1.02)", Prefs.fallbackRate(this).toString())
+
+                  tCard.addView(label("Primary TTS URL")); tCard.addView(tUrl)
+                  tCard.addView(label("TTS API Key (ज़रूरत हो तो)")); tCard.addView(tKey)
+                  tCard.addView(label("Voice Name")); tCard.addView(tVoice)
+                  tCard.addView(label("Mode")); tCard.addView(tMode)
+                  tCard.addView(label("Backup TTS URL")); tCard.addView(tBackup)
+                  tCard.addView(label("Speed / Pitch")); tCard.addView(tSpeed); tCard.addView(tPitch)
+                  tCard.addView(label("Android Fallback Pitch / Rate")); tCard.addView(fbPitch); tCard.addView(fbRate)
+
+                  fun saveTtsFields() {
+                      Prefs.saveTts(
+                          this,
+                          tUrl.text.toString(), tKey.text.toString(), tVoice.text.toString(),
+                          tMode.text.toString().lowercase().trim().let { if (it == "simple" || it == "openai") it else "auto" },
+                          tBackup.text.toString(),
+                          tSpeed.text.toString().toFloatOrNull() ?: 1.0f,
+                          tPitch.text.toString().toFloatOrNull() ?: 1.08f,
+                          fbPitch.text.toString().toFloatOrNull() ?: 1.18f,
+                          fbRate.text.toString().toFloatOrNull() ?: 1.02f
+                      )
+                  }
+
+                  tCard.addView(btn("TTS सेटिंग्स सेव करो") { saveTtsFields(); toast("TTS सेटिंग्स सेव हो गईं") })
+                  tCard.addView(btn("सर्वर से Voices लिस्ट लाओ (GET /voices)") {
+                      saveTtsFields()
+                      Thread {
+                          val tmp = VoiceEngine(this)
+                          val list = tmp.fetchVoices(Prefs.ttsUrl(this), Prefs.ttsKey(this))
+                          main.post {
+                              tmp.shutdown()
+                              if (list.isEmpty()) toast("कोई voice लिस्ट नहीं मिली")
+                              else AlertDialog.Builder(this).setTitle("Voice चुनो").setItems(list.toTypedArray()) { _, which ->
+                                  tVoice.setText(list[which])
+                                  saveTtsFields()
+                              }.show()
+                          }
+                      }.start()
+                  })
+                  tCard.addView(btn("आवाज़ टेस्ट करो") {
+                      saveTtsFields()
+                      val eng = VoiceEngine(this)
+                      eng.speak("हाय बॉस! मैं सुहानी हूँ, आपकी आवाज़ तैयार है।", 999L) { eng.shutdown() }
+                  })
+                  tCard.addView(btn("बॉस डायलॉग्स Pre-Cache करो (Zero-Lag)") {
+                      saveTtsFields()
+                      toast("कैश डाउनलोड शुरू…")
+                      val eng = VoiceEngine(this)
+                      eng.precacheBossLines { count ->
+                          toast("$count डायलॉग कैश हो गए")
+                          eng.shutdown()
+                      }
+                  })
+                  tCard.addView(btn("TTS कैश साफ़ करो") {
+                      val eng = VoiceEngine(this)
+                      eng.clearCache()
+                      eng.shutdown()
+                      toast("कैश साफ़ हो गया")
+                  })
+                  contentHost.addView(tCard)
+              }
+
+              private fun buildLogTab() {
+                  val c = card()
+                  c.addView(tv("लाइव डिबग लॉग्स", 15f, 0xFF00E5FF.toInt(), true))
+                  val row = LinearLayout(this)
+                  row.orientation = LinearLayout.HORIZONTAL
+                  row.addView(smallBtn("रिफ्रेश", 0xFF7C4DFF.toInt()) { logTv.text = LogStore.dump().ifBlank { "खाली" } })
+                  row.addView(smallBtn("कॉपी", 0xFF00838F.toInt()) {
+                      val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                      cm.setPrimaryClip(ClipData.newPlainText("suhani_logs", LogStore.dump()))
+                      toast("लॉग कॉपी हो गए")
+                  })
+                  row.addView(smallBtn("साफ़", 0xFFC62828.toInt()) { LogStore.clear(); logTv.text = "साफ़" })
+                  c.addView(row)
+                  logTv = tv(LogStore.dump().ifBlank { "अभी कोई लॉग नहीं है।" }, 11f, 0xFFDAD6FF.toInt(), false).apply {
+                      setPadding(0, dp(10), 0, 0)
+                      setTextIsSelectable(true)
+                  }
+                  c.addView(logTv)
+                  contentHost.addView(c)
+              }
+
+              private fun permissionSummary(): String {
+                  val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                  val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                  val ok = { b: Boolean -> if (b) "✓" else "✗" }
+                  return "Mic ${ok(has(Manifest.permission.RECORD_AUDIO))}  •  " +
+                      "Contacts ${ok(has(Manifest.permission.READ_CONTACTS))}  •  " +
+                      "Call ${ok(has(Manifest.permission.CALL_PHONE))}  •  " +
+                      "SMS ${ok(has(Manifest.permission.SEND_SMS))}\n" +
+                      "Accessibility ${ok(SuhaniAccessibilityService.instance != null)}  •  " +
+                      "Notif Reader ${ok(NotificationAgent.instance != null)}  •  " +
+                      "Overlay ${ok(Settings.canDrawOverlays(this))}\n" +
+                      "Battery Free ${ok(pm.isIgnoringBatteryOptimizations(packageName))}  •  " +
+                      "WriteSys ${ok(Settings.System.canWrite(this))}  •  " +
+                      "DND ${ok(nm.isNotificationPolicyAccessGranted)}"
+              }
+
+              private fun askRuntimePerms() {
+                  val list = mutableListOf(
+                      Manifest.permission.RECORD_AUDIO,
+                      Manifest.permission.READ_CONTACTS,
+                      Manifest.permission.CALL_PHONE,
+                      Manifest.permission.READ_SMS,
+                      Manifest.permission.SEND_SMS,
+                      Manifest.permission.READ_PHONE_STATE
+                  )
+                  if (Build.VERSION.SDK_INT >= 31) list.add(Manifest.permission.BLUETOOTH_CONNECT)
+                  if (Build.VERSION.SDK_INT >= 33) list.add(Manifest.permission.POST_NOTIFICATIONS)
+                  requestPermissions(list.toTypedArray(), 42)
+              }
+
+              private fun safeStart(i: Intent): Boolean = try { startActivity(i); true } catch (e: Exception) { toast("सेटिंग नहीं खुली"); false }
+              private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
+
+              private fun box(fill: Int, stroke: Int, radiusDp: Int) = GradientDrawable().apply {
+                  cornerRadius = dp(radiusDp).toFloat()
+                  setColor(fill)
+                  setStroke(dp(1), stroke)
+              }
+
+              private fun card() = LinearLayout(this).apply {
+                  orientation = LinearLayout.VERTICAL
+                  background = box(0xFF12121F.toInt(), 0xFF2B254D.toInt(), 16)
+                  setPadding(dp(14), dp(14), dp(14), dp(14))
+                  layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                      bottomMargin = dp(12)
+                  }
+              }
+
+              private fun tv(s: String, size: Float, color: Int, bold: Boolean) = TextView(this).apply {
+                  text = s
+                  textSize = size
+                  setTextColor(color)
+                  if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
+              }
+
+              private fun label(s: String) = tv(s, 12f, 0xFF9E98C2.toInt(), true).apply { setPadding(0, dp(10), 0, dp(2)) }
+
+              private fun btn(label: String, onClick: () -> Unit) = Button(this).apply {
+                  text = label
+                  isAllCaps = false
+                  textSize = 13f
+                  setTextColor(Color.WHITE)
+                  background = box(0xFF221E3D.toInt(), 0xFF4B3D8F.toInt(), 12)
+                  gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                  setPadding(dp(14), dp(8), dp(14), dp(8))
+                  layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                      topMargin = dp(6)
+                  }
+                  setOnClickListener { onClick() }
+              }
+
+              private fun smallBtn(label: String, color: Int, onClick: () -> Unit) = Button(this).apply {
+                  text = label
+                  isAllCaps = false
+                  textSize = 12f
+                  setTextColor(Color.WHITE)
+                  background = box(color, 0x44FFFFFF, 12)
+                  layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f).apply {
+                      setMargins(dp(3), 0, dp(3), 0)
+                  }
+                  setOnClickListener { onClick() }
+              }
+
+              private fun sw(title: String, checked: Boolean) = Switch(this).apply {
+                  text = title
+                  isChecked = checked
+                  setTextColor(Color.WHITE)
+                  textSize = 13f
+                  setPadding(0, dp(8), 0, dp(4))
+              }
+
+              private fun edit(hintStr: String, value: String) = EditText(this).apply {
+                  hint = hintStr
+                  setText(value)
+                  setTextColor(Color.WHITE)
+                  setHintTextColor(0xFF6B658F.toInt())
+                  textSize = 13f
+                  setSingleLine(true)
+              }
+
+              private fun passEdit(hintStr: String, value: String) = edit(hintStr, value).apply {
+                  inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+              }
+
+              private fun editMulti(value: String) = EditText(this).apply {
+                  setText(value)
+                  setTextColor(Color.WHITE)
+                  textSize = 12f
+                  minLines = 2
+                  maxLines = 5
+              }
+          }
+          SUHANI_EOF
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.5'
+
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk Suhani.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Suhani-apk
+          path: Suhani.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('build-{0}', github.run_number) }}
+          name: Suhani ${{ github.ref_type == 'tag' && github.ref_name || format('build {0}', github.run_number) }}
+          files: Suhani.apk
